@@ -304,6 +304,14 @@ function totalConcrete(){
   }
   return t;
 }
+function totalCouplers(){
+  var t=0,i;
+  for(i=0;i<S.items.length;i++){
+    var r=calcItem(S.items[i]);
+    if(r&&r.coupler)t+=r.coupler.n;
+  }
+  return t;
+}
 /* ============ 计算引擎（单位：输入 mm，输出长度 m / 重量 kg） ============ */
 function laEmm(d){return cfgLaE()*d;}
 function llEmm(d){return cfgLlE()*d;}
@@ -484,9 +492,10 @@ function calcRing(it){
   var joints=jp*n;
 
   var rows=[];
-  rows.push(mkRow('环向主筋',d,n,L+jp*lapLen,
-    '中线周长 '+fmt3(L/1000)+'m ÷ 下料 '+fmt3(Lcut/1000)+'m → 每圈 '+seg+' 段、接头 '+jp+' 个（共 '+joints+' 个）'+
-    (isLap?('，搭接 '+r3(lapLen/1000)+'m/处'):'，机械连接不计搭接')));
+  var noteJ='中线周长 '+fmt3(L/1000)+'m ÷ 下料 '+fmt3(Lcut/1000)+'m → 每圈 '+seg+' 段、接头 '+jp+' 个（共 '+joints+' 个）；'+
+    (isLap?('绑扎搭接 llE='+cfgLlE()+'d='+r3(lapLen/1000)+'m/处，计入主筋')
+          :('机械连接，不计搭接长度，配 '+joints+' 个套筒'));
+  rows.push(mkRow('环向主筋',d,n,L+jp*lapLen,noteJ));
 
   var cn=1;
   if(sd>0&&Lst>0){
@@ -503,10 +512,14 @@ function calcRing(it){
   var area=Math.PI/4*(Do*Do-Din*Din);   /* mm² */
   var vol=area*h/1e9;                    /* m³ */
 
+  var coupler=null;
+  if(!isLap&&joints>0)coupler={n:joints,d:d,kind:'直螺纹套筒'};
+
   return {
     rows:rows,weight:r2(weight),
     brief:'内径'+Din+'　外径 '+Do+'　h='+h+'　'+n+'C'+d,
     detail:'中线周长 '+fmt3(L/1000)+'m，箍筋 '+cn+' 道',
+    coupler:coupler,
     concrete:{area:r3(area/1e6),vol:r3(vol),h:h,Do:Do,vol2:r2(vol)}
   };
 }
@@ -615,9 +628,10 @@ function renderList(){
   html+='<div class="hd"><h1>工程算量</h1></div>';
   html+='<div class="hero"><div class="lbl">'+(S.cfg.project?(esc(S.cfg.project)+' · '):'')+'钢筋总重</div>';
   html+='<div class="num">'+fmt(tw/1000,3)+'<small>t</small></div>';
-  var tc=totalConcrete();
+  var tc=totalConcrete(),tcp=totalCouplers();
   html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+cnt+' 个构件</span><span>总长 '+fmt(lenAll,1)+' m</span>';
   if(tc>0)html+='<span>混凝土 '+fmt(tc,2)+' m³</span>';
+  if(tcp>0)html+='<span>套筒 '+tcp+' 个</span>';
   html+='</div></div>';
 
   if(cnt===0){
@@ -735,7 +749,7 @@ function renderEditor(hash){
     }
   }
   html+='</div>';
-  if(it.type==='ring')html+='<div class="hint">空心圆柱：内圆直径 + 梁宽（壁厚）定出环的中线，主筋沿中线周长绕一圈。填了「下料长度」后，按周长 ÷ 下料长度 自动定每圈几段、几个接头，搭接长度按当前连接方式和搭接百分率取；混凝土按环形截面面积 × 梁高算。</div>';
+  if(it.type==='ring')html+='<div class="hint">空心圆柱：内圆直径 + 梁宽（壁厚）定出环的中线，主筋沿中线周长绕一圈。填了「下料长度」后，按周长 ÷ 下料长度 自动定每圈几段、几个接头。选「绑扎」时，接头处按 llE（=laE×ζl）计入主筋长度，搭接区箍筋加密未计，需另加；选「机械」时不计搭接长度，按接头数 1:1 出直螺纹套筒数量。混凝土按环形截面面积 × 梁高算。连接方式在「设置」里改。</div>';
 
   html+='<div class="sec-t">实时计算</div><div class="calcbox" id="calc"></div>';
 
@@ -807,6 +821,9 @@ function calcBoxHtml(it){
   if(r.concrete){
     html+='<div class="cline"><div><span>混凝土（环形截面）</span><span class="cf">外径 '+r.concrete.Do+'，环面积 '+fmt(r.concrete.area,3)+' m² × 梁高 '+fmt3(r.concrete.h/1000)+' m</span></div><b>'+fmt(r.concrete.vol,3)+' m³</b></div>';
   }
+  if(r.coupler){
+    html+='<div class="cline"><div><span>连接件（机械连接）</span><span class="cf">C'+r.coupler.d+' '+r.coupler.kind+'，每个主筋接头 1 个，不含备用损耗</span></div><b>'+r.coupler.n+' 个</b></div>';
+  }
   html+='<div class="ctot"><span>本构件小计</span><b>'+fmt(r.weight,1)+' kg</b></div>';
   return html;
 }
@@ -817,9 +834,10 @@ function renderSum(){
   var html='<div class="hd"><h1>汇总</h1></div>';
   html+='<div class="hero"><div class="lbl">钢筋合计</div>';
   html+='<div class="num">'+fmt(tw/1000,3)+'<small>t</small></div>';
-  var tc=totalConcrete();
+  var tc=totalConcrete(),tcoup=totalCouplers();
   html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+S.items.length+' 构件</span><span>'+byDia.length+' 种规格</span>';
   if(tc>0)html+='<span>混凝土 '+fmt(tc,2)+' m³</span>';
+  if(tcoup>0)html+='<span>套筒 '+tcoup+' 个</span>';
   html+='</div></div>';
 
   if(!S.items.length){
@@ -835,6 +853,18 @@ function renderSum(){
       if(!r2c||!r2c.concrete)continue;
       html+='<div class="tr"><div class="c1" style="flex:0 0 96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(it2.name)+'</div><div class="c2">'+fmt(r2c.concrete.area,3)+'</div><div class="c3">'+fmt(r2c.concrete.vol,3)+'</div><div class="c4">'+esc(it2.pos||'—')+'</div></div>';
     }
+    html+='</div></div>';
+  }
+
+  if(tcoup>0){
+    html+='<div class="sec-t">连接件（机械连接）</div><div class="card"><div class="tbl">';
+    html+='<div class="tr h"><div class="c1">构件</div><div class="c2">规格</div><div class="c3">数量</div><div class="c4">部位</div></div>';
+    for(var q3=0;q3<S.items.length;q3++){
+      var it3=S.items[q3],r3c=calcItem(it3);
+      if(!r3c||!r3c.coupler)continue;
+      html+='<div class="tr"><div class="c1" style="flex:0 0 96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(it3.name)+'</div><div class="c2">C'+r3c.coupler.d+'</div><div class="c3">'+r3c.coupler.n+'</div><div class="c4">'+esc(it3.pos||'—')+'</div></div>';
+    }
+    html+='<div class="tr"><div class="c1">合计</div><div class="c2">—</div><div class="c3">'+tcoup+'</div><div class="c4">个</div></div>';
     html+='</div></div>';
   }
 
@@ -899,6 +929,7 @@ function renderSet(){
   html+=sel('conn',['机械','绑扎'],'连接方式');
   html+=sel('lapRate',[25,50,100],'搭接百分率 %');
   html+='</div>';
+  html+='<div class="hint">连接方式只管纵向受力钢筋的接头：选「绑扎」按 llE 计入搭接长度；选「机械」不计搭接长度，按接头数出直螺纹套筒数量（1 个接头 = 1 个套筒）。机械连接接头百分率不宜大于 50%，绑扎搭接受拉区不宜大于 25%，改完记得回来对一眼。</div>';
 
   html+='<div class="sec-t">保护层</div><div class="card">';
   html+=num('coverCol','柱','mm');
@@ -1007,6 +1038,21 @@ function exportCsv(){
     for(i=0;i<cList.length;i++)lines.push(cList[i].map(csvCell).join(','));
     lines.push(['合计','','','','','',r3(tc)].map(csvCell).join(','));
   }
+  var cpList=[],tcp=0;
+  for(i=0;i<S.items.length;i++){
+    var rcp=calcItem(S.items[i]);
+    if(rcp&&rcp.coupler){
+      cpList.push([S.items[i].pos||'',S.items[i].name,'C'+rcp.coupler.d,rcp.coupler.kind,rcp.coupler.n]);
+      tcp+=rcp.coupler.n;
+    }
+  }
+  if(cpList.length){
+    lines.push('');
+    lines.push(['连接件（机械连接，按主筋接头 1:1 计，未含备用损耗）'].map(csvCell).join(','));
+    lines.push(['部位','构件','规格','类型','数量个'].map(csvCell).join(','));
+    for(i=0;i<cpList.length;i++)lines.push(cpList[i].map(csvCell).join(','));
+    lines.push(['合计','','','',tcp].map(csvCell).join(','));
+  }
   var text=lines.join('\r\n');
   var ok=post('shareFile',{text:text,filename:'算量明细-'+(c.project||todayStr())+'.csv'});
   if(!ok){
@@ -1056,13 +1102,14 @@ function makeSheet(list,fname){
     return out;
   }
 
-  var items=[],i,j,k,tw=0,tlen=0,cvol=0;
+  var items=[],i,j,k,tw=0,tlen=0,cvol=0,tcp=0;
   for(i=0;i<list.length;i++){
     var r=calcItem(list[i]);
     if(!r)continue;
     items.push({it:list[i],r:r});
     tw+=r.weight;
     if(r.concrete)cvol+=r.concrete.vol;
+    if(r.coupler)tcp+=r.coupler.n;
     for(j=0;j<r.rows.length;j++)tlen+=r.rows[j].total;
   }
   if(!items.length){alert('没有可出表的构件');return;}
@@ -1124,6 +1171,11 @@ function makeSheet(list,fname){
       tx('环形截面 '+fmt(res.concrete.area,3)+' m² × 梁高 '+fmt3(res.concrete.h/1000)+' m（外径 '+res.concrete.Do+'）',W-M,y+12,'400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
       y+=26;
     }
+    if(res.coupler){
+      tx('连接件　'+res.coupler.n+' 个 C'+res.coupler.d+' 直螺纹套筒',colX[0]+10,y+12,'500 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#3f4854');
+      tx('主筋接头处 1:1 配，不含备用损耗',W-M,y+12,'400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
+      y+=26;
+    }
     if(it.note){
       var nl=wrap('备注：'+it.note,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',W-2*M,2);
       for(i=0;i<nl.length;i++){tx(nl[i],M,y+12,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#8c949f');y+=23;}
@@ -1168,6 +1220,14 @@ function makeSheet(list,fname){
     tx('混凝土合计',M+20,y+26,'500 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#4b5563');
     tx(fmt(cvol,3)+' m³',M+20,y+52,'600 24px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c');
     tx('环形构件按环形截面 × 梁高计算',W-M-20,y+40,'400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
+    y+=64;
+  }
+  if(tcp>0){
+    y+=14;
+    rect(M,y,W-2*M,64,'#f7f9fb',10);
+    tx('连接件合计',M+20,y+26,'500 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#4b5563');
+    tx(tcp+' 个',M+20,y+52,'600 24px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c');
+    tx('直螺纹套筒，按主筋接头数 1:1 计',W-M-20,y+40,'400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
     y+=64;
   }
   y+=24;
