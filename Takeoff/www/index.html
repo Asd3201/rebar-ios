@@ -132,7 +132,7 @@ var DEFAULTS={
   v:1,
   cfg:{
     project:'',conc:'C30',anti:'三',grade:'HRB400',conn:'机械',lapRate:50,
-    coverCol:20,coverBeam:20,coverSlab:15,coverWall:15,
+    coverCol:20,coverBeam:20,coverSlab:15,coverWall:15,coverRing:25,
     stock:9000,laEOverride:0
   },
   items:[]
@@ -202,6 +202,21 @@ var SPEC={
       {k:'dl',l:'拉筋直径',u:'mm',d:6,step:2},
       {k:'sl',l:'拉筋间距（矩形）',u:'mm',d:600,step:50},
       {k:'rows',l:'排数',u:'排',d:2,step:1}
+    ]
+  },
+  ring:{
+    name:'暗挖圈梁',short:'圈梁',
+    fields:[
+      {k:'shape',l:'轮廓',t:'sel',opts:['圆形','自定义周长'],d:'圆形'},
+      {k:'D',l:'中线直径 D',u:'mm',d:6000,step:100},
+      {k:'L',l:'中线周长（自定义）',u:'mm',d:19000,step:100},
+      {k:'b',l:'梁宽 b（径向）',u:'mm',d:500,step:50},
+      {k:'h',l:'梁高 h（竖向）',u:'mm',d:600,step:50},
+      {k:'n',l:'环向主筋根数',u:'根',d:12,step:1},
+      {k:'d',l:'环向主筋直径',u:'mm',d:22,step:2},
+      {k:'sd',l:'箍筋直径',u:'mm',d:8,step:2},
+      {k:'s',l:'箍筋间距（环向）',u:'mm',d:200,step:10},
+      {k:'seg',l:'分幅段数',u:'段',d:1,step:1}
     ]
   }
 };
@@ -441,12 +456,53 @@ function calcWall(it){
   };
 }
 
+/* 暗挖圈梁：闭合环形梁。主筋沿环向（周长方向），箍筋沿环向均布 */
+function calcRing(it){
+  var p=it.params,c=S.cfg;
+  var shape=p.shape||'圆形';
+  var D=pnum(p.D),Lin=pnum(p.L);
+  var b=pnum(p.b),h=pnum(p.h);
+  var n=pnum(p.n),d=pnum(p.d),sd=pnum(p.sd),s=pnum(p.s)||200;
+  var seg=Math.max(1,pnum(p.seg)||1);
+  var cover=pnum(c.coverRing);
+  if(!(b>0&&h>0&&n>0&&d>0))return null;
+  var L=(shape==='圆形')?(Math.PI*D):Lin;
+  if(!(L>0))return null;
+
+  var stock=pnum(c.stock)||9000;
+  /* 接头：定尺接头（每超过一个定尺加一个）+ 分幅施工缝处的接头 */
+  var jStock=Math.max(0,ceil0(L/stock)-1);
+  var jSeg=Math.max(0,seg-1);
+  var joints=jStock+jSeg;
+  var lapLen=(c.conn==='绑扎')?llEmm(d):0;
+
+  var rows=[];
+  rows.push(mkRow('环向主筋',d,n,L+joints*lapLen,
+    '中线周长 '+fmt3(L/1000)+'m，接头 '+joints+' 处'+
+    (lapLen?('，每处搭接 '+r3(lapLen/1000)+'m'):('，机械连接不增料'))));
+
+  var cn=Math.max(1,ceil0(L/s));
+  var stirLen=2*((b-2*cover)+(h-2*cover))+2*11.9*sd;
+  rows.push(mkRow('箍筋',sd,cn,stirLen,
+    '沿环向 '+cn+' 道 @'+s+'（闭合环不加首尾）'));
+
+  var weight=0,i;
+  for(i=0;i<rows.length;i++)weight+=rows[i].wt;
+  return {
+    rows:rows,weight:r2(weight),
+    brief:(shape==='圆形'?('环形 D='+D):('环形 周长 '+fmt3(L/1000)+'m'))+
+      '　'+b+'×'+h+'　'+n+'C'+d,
+    detail:'环向主筋 L='+fmt3(L/1000)+'m，箍筋 '+cn+' 道'
+  };
+}
+
 function calcItem(it){
   if(!it||!SPEC[it.type])return null;
   if(it.type==='col')return calcCol(it);
   if(it.type==='beam')return calcBeam(it);
   if(it.type==='slab')return calcSlab(it);
   if(it.type==='wall')return calcWall(it);
+  if(it.type==='ring')return calcRing(it);
   return null;
 }
 
@@ -591,7 +647,8 @@ function renderNew(){
     col:'截面 b×h、层高、纵筋根数、箍筋加密/非加密间距',
     beam:'梁宽梁高、净跨、上下通长筋、腰筋、箍筋间距',
     slab:'板厚、双向上净跨、底筋与面筋间距',
-    wall:'墙厚墙长墙高、水平筋、竖向筋、拉筋间距'
+    wall:'墙厚墙长墙高、水平筋、竖向筋、拉筋间距',
+    ring:'环形圈梁：中线直径或周长、梁宽梁高、环向主筋、环向箍筋'
   };
   var cnt={},i;
   for(i=0;i<S.items.length;i++){var t0=S.items[i].type;cnt[t0]=(cnt[t0]||0)+1;}
@@ -649,11 +706,18 @@ function renderEditor(hash){
     var v=(it.params[f.k]!==undefined&&it.params[f.k]!==null&&it.params[f.k]!=='')?it.params[f.k]:f.d;
     if(f.t==='bool'){
       html+='<label class="field"><span>'+f.l+'</span><span class="sw"><input type="checkbox" data-k="'+f.k+'" '+(pnum(v)===1?'checked':'')+'><i></i></span></label>';
+    }else if(f.t==='sel'){
+      html+='<label class="field"><span>'+f.l+'</span><select data-k="'+f.k+'">';
+      for(var oi=0;oi<f.opts.length;oi++){
+        html+='<option value="'+f.opts[oi]+'" '+((''+v)===(''+f.opts[oi])?'selected':'')+'>'+f.opts[oi]+'</option>';
+      }
+      html+='</select></label>';
     }else{
       html+='<label class="field"><span>'+f.l+' <i>'+f.u+'</i></span><input type="number" inputmode="decimal" data-k="'+f.k+'" value="'+v+'" step="'+(f.step||1)+'"></label>';
     }
   }
   html+='</div>';
+  if(it.type==='ring')html+='<div class="hint">圆形轮廓（竖井锁口、圆形暗挖）直接填「中线直径」，周长按 π×D 自动带出，下面那格会置灰不用改；马蹄形、直墙拱形这类按开挖轮廓的实际周长填「自定义周长」，主筋和箍筋都沿这个周长走。</div>';
 
   html+='<div class="sec-t">实时计算</div><div class="calcbox" id="calc"></div>';
 
@@ -698,8 +762,28 @@ function renderEditor(hash){
   };
 
   var box=$('pbox');
-  box.addEventListener('input',function(){syncParams();$('calc').innerHTML=calcBoxHtml(cur);});
-  box.addEventListener('change',function(){syncParams();$('calc').innerHTML=calcBoxHtml(cur);});
+  updateRingUI();
+  box.addEventListener('input',function(){syncParams();updateRingUI();$('calc').innerHTML=calcBoxHtml(cur);});
+  box.addEventListener('change',function(){syncParams();updateRingUI();$('calc').innerHTML=calcBoxHtml(cur);});
+}
+
+/* 圈梁：圆形轮廓时锁定周长输入，按 π×D 带出 */
+function updateRingUI(){
+  if(!cur||cur.type!=='ring')return;
+  var sel=document.querySelector('[data-k="shape"]');
+  var lin=document.querySelector('[data-k="L"]');
+  var din=document.querySelector('[data-k="D"]');
+  if(!sel||!lin||!din)return;
+  var circ=(sel.value==='圆形');
+  lin.disabled=circ;
+  lin.style.opacity=circ?'0.45':'1';
+  din.disabled=!circ;
+  din.style.opacity=circ?'1':'0.45';
+  if(circ){
+    var c2=Math.round(Math.PI*pnum(din.value));
+    lin.value=c2;
+    cur.params.L=c2;
+  }
 }
 
 function syncParams(){
@@ -806,6 +890,7 @@ function renderSet(){
   html+=num('coverBeam','梁','mm');
   html+=num('coverSlab','板','mm');
   html+=num('coverWall','墙','mm');
+  html+=num('coverRing','圈梁','mm');
   html+='</div>';
 
   html+='<div class="sec-t">锚固</div><div class="card">';
@@ -961,7 +1046,7 @@ function makeSheet(list,fname){
   y=headH+34;
 
   /* —— 计算依据 —— */
-  var basis='计算依据：平法图集构造做法；laE='+(c.laEOverride>0?'手动取值 ':'自动取 ')+cfgLaE()+'d，llE='+cfgLlE()+'d（搭接 '+c.lapRate+'%）。材料：'+c.conc+'，抗震'+c.anti+'级，'+c.grade+'，'+c.conn+'连接，保护层 柱'+c.coverCol+'/梁'+c.coverBeam+'/板'+c.coverSlab+'/墙'+c.coverWall+' mm。单位重按 0.00617d² kg/m。';
+  var basis='计算依据：平法图集构造做法；laE='+(c.laEOverride>0?'手动取值 ':'自动取 ')+cfgLaE()+'d，llE='+cfgLlE()+'d（搭接 '+c.lapRate+'%）。材料：'+c.conc+'，抗震'+c.anti+'级，'+c.grade+'，'+c.conn+'连接，保护层 柱'+c.coverCol+'/梁'+c.coverBeam+'/板'+c.coverSlab+'/墙'+c.coverWall+'/圈梁'+c.coverRing+' mm。单位重按 0.00617d² kg/m。';
   var bl=wrap(basis,'400 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',W-2*M,4);
   for(i=0;i<bl.length;i++){tx(bl[i],M,y+6,'400 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#6b7280');y+=25;}
   y+=14;
