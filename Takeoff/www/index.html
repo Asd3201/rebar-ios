@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>工程算量</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#f2f4f7}
+body{color:#171a1f;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+.hd{display:flex;align-items:center;gap:6px;padding:16px 16px 8px}
+.hd h1{flex:1;text-align:center;font-size:18px;font-weight:600;margin:0;letter-spacing:.5px}
+.iconbtn{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#40474f;font-size:20px;line-height:1;box-shadow:0 1px 3px rgba(16,24,40,.08);font-family:inherit}
+.iconbtn:active{background:#e9edf2}
+.hero{margin:8px 16px 16px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#2b5f8f,#183a5c);color:#fff;box-shadow:0 8px 20px rgba(24,58,92,.22)}
+.hero .lbl{font-size:12px;opacity:.85;letter-spacing:1.5px}
+.hero .num{font-size:31px;font-weight:600;margin:6px 0 10px;letter-spacing:.5px}
+.hero .num small{font-size:14px;font-weight:400;opacity:.75;margin-left:4px}
+.hero .meta{display:flex;gap:16px;font-size:12.5px;opacity:.9}
+.card{background:#fff;border-radius:14px;margin:0 14px 12px;padding:2px 14px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid #f1f3f6;margin:0}
+.field:last-child{border-bottom:0}
+.field>span{font-size:14.5px;color:#40474f;flex:0 0 auto}
+.field>span i{font-style:normal;color:#a3a9b3;font-size:12px;margin-left:4px}
+input[type=number],input[type=text],select{border:0;outline:0;background:#f4f6f9;border-radius:9px;padding:9px 11px;font-family:inherit;font-size:16px;color:#171a1f;text-align:right}
+.field input,.field select{width:150px;max-width:62%;text-align:right}
+.field select{background-image:linear-gradient(45deg,transparent 50%,#98a0ab 50%),linear-gradient(135deg,#98a0ab 50%,transparent 50%);background-position:calc(100% - 15px) 54%,calc(100% - 10px) 54%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+input[type=text].wide{width:100%;text-align:left}
+.sw{position:relative;width:48px;height:28px;flex:0 0 48px}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;z-index:2}
+.sw i{position:absolute;left:0;right:0;top:0;bottom:0;background:#dde2e8;border-radius:14px;transition:.18s}
+.sw i:after{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.sw input:checked+i{background:#2b5f8f}
+.sw input:checked+i:after{transform:translateX(20px)}
+.sec-t{margin:20px 20px 8px;font-size:12.5px;color:#98a0ab;letter-spacing:.6px}
+.sec-t span{color:#b6bcc5}
+.btn{display:block;width:calc(100% - 28px);margin:10px 14px;padding:13px;border-radius:12px;border:0;font-size:15px;font-family:inherit;background:#fff;color:#2c333b;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.btn:active{opacity:.8}
+.btn.primary{background:#2b5f8f;color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(43,95,143,.26)}
+.btn.ghost{background:#eef3f8;color:#22527c}
+.btn.line{background:#fff;color:#2b5f8f;border:1px solid #cfdcea;box-shadow:none}
+.btn.danger{color:#cf4038;background:#fdf2f1}
+.hint{margin:8px 20px;font-size:12.5px;color:#98a0ab;line-height:1.75}
+.empty{text-align:center;color:#a8aeb8;font-size:13.5px;padding:44px 24px;line-height:1.9}
+.fab{position:fixed;right:18px;bottom:84px;width:54px;height:54px;border-radius:50%;border:0;background:#2b5f8f;color:#fff;font-size:27px;line-height:1;font-family:inherit;box-shadow:0 8px 20px rgba(43,95,143,.4)}
+.fab:active{transform:scale(.94)}
+.nav{position:fixed;left:0;right:0;bottom:0;height:62px;display:flex;background:rgba(255,255,255,.98);border-top:1px solid #e9edf2}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#9aa1ab;text-decoration:none}
+.nav a.on{color:#2b5f8f}
+.nav svg{width:21px;height:21px;fill:currentColor}
+.seg{display:flex;gap:6px;margin:0 14px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.seg button{flex:0 0 auto;padding:9px 13px;border-radius:10px;border:0;background:#fff;color:#6b7280;font-size:13px;font-family:inherit;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.seg button.on{background:#2b5f8f;color:#fff;font-weight:600}
+.ir{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #f1f3f6}
+.ir:last-child{border-bottom:0}
+.ir .i-mid{flex:1;min-width:0}
+.ir .i-t1{font-size:14.5px;color:#2c333b;display:flex;gap:6px;align-items:center}
+.ir .i-t2{font-size:11.5px;color:#98a0ab;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir .i-w{text-align:right;flex:0 0 auto;font-size:15px;font-weight:600}
+.ir .i-w i{display:block;font-style:normal;font-size:10.5px;color:#9aa1ab;font-weight:400;margin-top:1px}
+.tag{display:inline-block;padding:1px 7px;border-radius:6px;background:#eef3f8;color:#22527c;font-size:11px;font-weight:400;flex:0 0 auto}
+.tag.g{background:#eef7f1;color:#1d7a4d}
+.calcbox{margin:0 14px 12px;background:#fff;border-radius:14px;padding:4px 14px 12px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.cline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed #eef1f4;font-size:13px;color:#5b6470;line-height:1.55}
+.cline:last-child{border-bottom:0}
+.cline b{font-weight:600;color:#171a1f;flex:0 0 auto}
+.cline .cf{display:block;color:#98a0ab;font-size:11.5px;margin-top:2px}
+.ctot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 6px;border-top:1px solid #e7ebf0;margin-top:4px}
+.ctot span{font-size:13.5px;color:#6b7280}
+.ctot b{font-size:22px;color:#2b5f8f;font-weight:600}
+.tbl{margin:0 0 4px}
+.tbl .tr{display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #f1f3f6;font-size:13px}
+.tbl .tr:last-child{border-bottom:0}
+.tbl .tr.h{color:#a3a9b3;font-size:11.5px;padding:9px 0}
+.tbl .c1{flex:0 0 72px;color:#40474f}
+.tbl .c2{flex:1;text-align:right}
+.tbl .c3{flex:1.1;text-align:right}
+.tbl .c4{flex:1.1;text-align:right;font-weight:500}
+.bar{height:6px;border-radius:3px;background:#eef1f5;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:6px;background:#2b5f8f;border-radius:3px}
+.spacer{height:78px}
+.mask{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(12,18,24,.88);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:14px}
+.mask img{max-width:100%;max-height:74vh;border-radius:8px;background:#fff}
+.mask .tip{color:#fff;font-size:13px;opacity:.9;text-align:center;line-height:1.7}
+.mask button{border:0;border-radius:11px;padding:11px 22px;font-size:14px;font-family:inherit;background:#fff;color:#171a1f}
+body{padding-top:env(safe-area-inset-top);padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.nav{height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+.fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+input,select,textarea{-webkit-appearance:none;appearance:none;border-radius:9px}
+@media (min-width:400px){
+  body{font-size:16px}
+  .hd{padding:14px 18px 8px}
+  .hd h1{font-size:19px}
+  .hero{margin:8px 18px 16px;padding:20px;border-radius:20px}
+  .hero .num{font-size:34px}
+  .card{margin:0 16px 12px;padding:2px 16px}
+  .field{padding:14px 0}
+  .field>span{font-size:15px}
+  .field input,.field select{width:158px}
+  .btn{width:calc(100% - 32px);margin:11px 16px;padding:15px;font-size:16px}
+  .seg{margin:0 16px 11px}
+  .calcbox{margin:0 16px 12px;padding:4px 16px 14px}
+  .sec-t{margin:22px 22px 8px}
+  .hint{margin:8px 22px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="nav" id="nav">
+  <a href="#/list" data-r="list"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg><span>构件</span></a>
+  <a href="#/sum" data-r="sum"><svg viewBox="0 0 24 24"><path d="M5 20V10h3v10zm5.5 0V4h3v16zm5.5 0v-7h3v7z"/></svg><span>汇总</span></a>
+  <a href="#/set" data-r="set"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4c0 .6-.05 1.1-.14 1.6l2.02 1.58-1.9 3.3-2.4-.96c-.8.66-1.7 1.2-2.68 1.56L15.5 22h-3.9l-.4-2.5c-.98-.35-1.88-.9-2.68-1.56l-2.4.96-1.9-3.3L2.14 13.6A8.9 8.9 0 0 1 2 12c0-.6.05-1.1.14-1.6L.12 8.82l1.9-3.3 2.4.96c.8-.66 1.7-1.2 2.68-1.56L7.5 2h3.9l.4 2.5c.98.35 1.88.9 2.68 1.56l2.4-.96 1.9 3.3-2.02 1.58c.09.5.14 1 .14 1.6z"/></svg><span>设置</span></a>
+</nav>
+<script>
+(function(){
+'use strict';
+/* ============ 常量与数据 ============ */
+var KEY='takeoff.v1';
+
+/* 受拉钢筋基本锚固长度 lab（d 倍数），默认按 16G101-1 表 4.2.1，可在设置里覆盖 */
+var LAB={
+  HRB400:{C25:40,C30:35,C35:32,C40:29,C45:28,C50:26},
+  HRB335:{C25:34,C30:30,C35:27,C40:25,C45:24,C50:23},
+  HPB300:{C25:30,C30:26,C35:24,C40:22,C45:21,C50:20}
+};
+var ZETA_E={'一':1.15,'二':1.15,'三':1.05,'四':1.00};
+var ZETA_L={25:1.2,50:1.4,100:1.6};
+
+var DEFAULTS={
+  v:1,
+  cfg:{
+    project:'',conc:'C30',anti:'三',grade:'HRB400',conn:'机械',lapRate:50,
+    coverCol:20,coverBeam:20,coverSlab:15,coverWall:15,
+    stock:9000,laEOverride:0
+  },
+  items:[]
+};
+
+/* 构件参数表：所有长度单位统一 mm（跨度、层高也按 mm 输，避免换算出错） */
+var SPEC={
+  col:{
+    name:'框架柱',short:'柱',
+    fields:[
+      {k:'b',l:'截面宽 b',u:'mm',d:600},
+      {k:'h',l:'截面高 h',u:'mm',d:600},
+      {k:'H',l:'层高 H',u:'mm',d:3600,step:10},
+      {k:'bh',l:'节点梁高',u:'mm',d:600,step:10},
+      {k:'n',l:'纵筋根数',u:'根',d:8,step:1},
+      {k:'d',l:'纵筋直径',u:'mm',d:25,step:2},
+      {k:'sd',l:'箍筋直径',u:'mm',d:8,step:2},
+      {k:'s1',l:'加密区间距',u:'mm',d:100,step:10},
+      {k:'s2',l:'非加密间距',u:'mm',d:200,step:10},
+      {k:'base',l:'底层柱（柱根 Hn/3）',t:'bool',d:0}
+    ]
+  },
+  beam:{
+    name:'框架梁',short:'梁',
+    fields:[
+      {k:'b',l:'梁宽 b',u:'mm',d:300},
+      {k:'h',l:'梁高 h',u:'mm',d:700},
+      {k:'Ln',l:'净跨 Ln',u:'mm',d:6000,step:50},
+      {k:'hc',l:'支座宽（柱/墙）',u:'mm',d:600,step:50},
+      {k:'n1',l:'上部通长筋根数',u:'根',d:4,step:1},
+      {k:'d1',l:'上部纵筋直径',u:'mm',d:25,step:2},
+      {k:'n2',l:'下部纵筋根数',u:'根',d:4,step:1},
+      {k:'d2',l:'下部纵筋直径',u:'mm',d:22,step:2},
+      {k:'nw',l:'腰筋根数（两侧）',u:'根',d:4,step:1},
+      {k:'dw',l:'腰筋直径',u:'mm',d:12,step:2},
+      {k:'sd',l:'箍筋直径',u:'mm',d:8,step:2},
+      {k:'s1',l:'加密区间距',u:'mm',d:100,step:10},
+      {k:'s2',l:'非加密间距',u:'mm',d:200,step:10}
+    ]
+  },
+  slab:{
+    name:'现浇板',short:'板',
+    fields:[
+      {k:'h',l:'板厚 h',u:'mm',d:120,step:10},
+      {k:'Lx',l:'短向净跨 Lx',u:'mm',d:3600,step:50},
+      {k:'Ly',l:'长向净跨 Ly',u:'mm',d:5400,step:50},
+      {k:'hc',l:'支座宽',u:'mm',d:300,step:50},
+      {k:'dx',l:'X 向底筋直径',u:'mm',d:8,step:2},
+      {k:'sx',l:'X 向间距',u:'mm',d:150,step:10},
+      {k:'dy',l:'Y 向底筋直径',u:'mm',d:8,step:2},
+      {k:'sy',l:'Y 向间距',u:'mm',d:150,step:10},
+      {k:'face',l:'加面筋（双层双向）',t:'bool',d:0},
+      {k:'df',l:'面筋直径',u:'mm',d:10,step:2},
+      {k:'sf',l:'面筋间距',u:'mm',d:200,step:10}
+    ]
+  },
+  wall:{
+    name:'剪力墙',short:'墙',
+    fields:[
+      {k:'t',l:'墙厚 t',u:'mm',d:200,step:10},
+      {k:'L',l:'墙长 L',u:'mm',d:6000,step:50},
+      {k:'H',l:'墙高 H',u:'mm',d:3000,step:50},
+      {k:'dx',l:'水平筋直径',u:'mm',d:10,step:2},
+      {k:'sx',l:'水平筋间距',u:'mm',d:200,step:10},
+      {k:'dy',l:'竖向筋直径',u:'mm',d:12,step:2},
+      {k:'sy',l:'竖向筋间距',u:'mm',d:200,step:10},
+      {k:'dl',l:'拉筋直径',u:'mm',d:6,step:2},
+      {k:'sl',l:'拉筋间距（矩形）',u:'mm',d:600,step:50},
+      {k:'rows',l:'排数',u:'排',d:2,step:1}
+    ]
+  }
+};
+
+/* ============ 工具 ============ */
+function pnum(v){var n=parseFloat(v);return isFinite(n)?n:0;}
+function r2(n){return Math.round(n*100)/100;}
+function r3(n){return Math.round(n*1000)/1000;}
+function ceil0(n){return Math.ceil(n-1e-9);}
+function pad2(n){return n<10?('0'+n):(''+n);}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+function uid(p){return (p||'i')+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function $(id){return document.getElementById(id);}
+function esc(s){return (''+s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmt(n,d){d=(d===undefined?2:d);n=pnum(n);
+  var s=n.toFixed(d).split('.');
+  s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return s.join('.');
+}
+function fmt3(n){return fmt(n,3);}
+function pad(i){i=parseInt(i,10)||0;return i<10?('0'+i):(''+i);}
+
+function loadData(){
+  var raw='';
+  try{raw=localStorage.getItem(KEY)||'';}catch(e){}
+  if(!raw)return clone(DEFAULTS);
+  try{
+    var o=JSON.parse(raw);
+    return normalize(o);
+  }catch(e){return clone(DEFAULTS);}
+}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function normalize(o){
+  var d=clone(DEFAULTS);
+  if(!o)return d;
+  if(o.cfg)for(var k in d.cfg)if(o.cfg.hasOwnProperty(k))d.cfg[k]=o.cfg[k];
+  var it=o.items||[];
+  for(var i=0;i<it.length;i++){
+    var x=it[i]||{};
+    if(!SPEC[x.type])continue;
+    d.items.push({
+      id:x.id||uid(),type:x.type,
+      name:x.name||'',pos:x.pos||'',
+      params:x.params||{},note:x.note||''
+    });
+  }
+  return d;
+}
+var S=loadData();
+var filterType='all';
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));return true;}
+  catch(e){alert('保存失败：'+e.message);return false;}
+}
+function cfgLaE(){
+  var c=S.cfg;
+  if(pnum(c.laEOverride)>0)return pnum(c.laEOverride);
+  var t=LAB[c.grade]||LAB.HRB400;
+  var lab=t[c.conc]||t.C30;
+  return Math.ceil(lab*(ZETA_E[c.anti]||1.05)-1e-9);
+}
+function cfgLlE(){
+  var z=ZETA_L[S.cfg.lapRate]||1.4;
+  return Math.ceil(cfgLaE()*z-1e-9);
+}
+/* 单米重量 kg/m */
+function wpm(d){return 0.00617*d*d;}
+function weightOf(d,lenM){return wpm(d)*lenM;}
+
+function itemWeight(it){
+  var r=calcItem(it);
+  return r?r.weight:0;
+}
+function totalWeight(){
+  var t=0;
+  for(var i=0;i<S.items.length;i++)t+=itemWeight(S.items[i]);
+  return t;
+}
+/* ============ 计算引擎（单位：输入 mm，输出长度 m / 重量 kg） ============ */
+function laEmm(d){return cfgLaE()*d;}
+function llEmm(d){return cfgLlE()*d;}
+
+/* 端支座锚固：能直锚就直锚，否则弯锚 0.4labE + 15d */
+function anchorOf(d,avail){
+  var la=laEmm(d);
+  if(avail>=la)return {len:la,note:'直锚 '+cfgLaE()+'d'};
+  return {len:0.4*la+15*d,note:'弯锚 0.4laE+15d'};
+}
+
+function mkRow(role,d,n,lenEachMm,note){
+  var lenEach=lenEachMm/1000;
+  var total=lenEach*n;
+  return {role:role,d:d,n:Math.round(n),lenEach:r3(lenEach),total:r3(total),
+          wt:r2(total*wpm(d)),note:note||''};
+}
+
+function calcCol(it){
+  var p=it.params,c=S.cfg;
+  var b=pnum(p.b),h=pnum(p.h),H=pnum(p.H),bh=pnum(p.bh);
+  var n=pnum(p.n),d=pnum(p.d),sd=pnum(p.sd);
+  var s1=pnum(p.s1)||100,s2=pnum(p.s2)||200;
+  var cover=pnum(c.coverCol);
+  if(!(b>0&&h>0&&H>0&&n>0&&d>0))return null;
+  var Hn=Math.max(0,H-bh);
+  var rows=[];
+
+  /* 纵筋：层高贯通，绑扎连接时每层加一个搭接长度 */
+  var lap=(c.conn==='绑扎')?llEmm(d):0;
+  rows.push(mkRow('纵筋',d,n,H+lap,
+    'H='+fmt3(H/1000)+'m'+(lap?'+搭接 '+r3(lap/1000)+'m':'')));
+
+  /* 箍筋：加密区取 max(Hn/6, 截面长边, 500)，底层柱取 Hn/3 */
+  var dense=Math.max(Hn/6,Math.max(b,h),500);
+  if(pnum(p.base)===1)dense=Math.max(Hn/3,500);
+  var denseTot=2*dense+bh;
+  var nDense=ceil0(denseTot/s1)+1;
+  var midLen=Hn-2*dense;
+  var nMid=midLen>0?Math.max(0,ceil0(midLen/s2)-1):0;
+  var stirLen=2*((b-2*cover)+(h-2*cover))+2*11.9*sd;
+  rows.push(mkRow('箍筋',sd,nDense+nMid,stirLen,
+    '加密 '+nDense+' 根@'+s1+(nMid?(' + 非加密 '+nMid+' 根@'+s2):'')));
+
+  var weight=0;
+  for(var i=0;i<rows.length;i++)weight+=rows[i].wt;
+  return {
+    rows:rows,weight:r2(weight),
+    brief:b+'×'+h+'　H='+fmt3(H/1000)+'m　'+n+'C'+d,
+    detail:'加密区 '+fmt3(dense/1000)+'m ×2，节点 '+fmt3(bh/1000)+'m'
+  };
+}
+
+function calcBeam(it){
+  var p=it.params,c=S.cfg;
+  var b=pnum(p.b),h=pnum(p.h),Ln=pnum(p.Ln),hc=pnum(p.hc);
+  var n1=pnum(p.n1),d1=pnum(p.d1),n2=pnum(p.n2),d2=pnum(p.d2);
+  var nw=pnum(p.nw),dw=pnum(p.dw);
+  var sd=pnum(p.sd),s1=pnum(p.s1)||100,s2=pnum(p.s2)||200;
+  var cover=pnum(c.coverBeam);
+  if(!(b>0&&h>0&&Ln>0))return null;
+  var avail=hc-cover,rows=[];
+
+  if(n1>0&&d1>0){
+    var a1=anchorOf(d1,avail);
+    rows.push(mkRow('上部通长筋',d1,n1,Ln+2*a1.len,'Ln='+fmt3(Ln/1000)+'m + 2×'+a1.note));
+  }
+  if(n2>0&&d2>0){
+    var a2=anchorOf(d2,avail);
+    rows.push(mkRow('下部纵筋',d2,n2,Ln+2*a2.len,'2×'+a2.note));
+  }
+  if(nw>0&&dw>0){
+    rows.push(mkRow('构造腰筋',dw,nw,Ln+2*15*dw,'伸入支座 15d'));
+  }
+  if(sd>0){
+    var dl=(c.anti==='一'?2:1.5)*h;
+    if(dl*2>Ln)dl=Ln/2;
+    var nDense=ceil0(2*dl/s1)+1;
+    var midLn=Ln-2*dl;
+    var nMid=midLn>0?Math.max(0,ceil0(midLn/s2)-1):0;
+    var stirLen=2*((b-2*cover)+(h-2*cover))+2*11.9*sd;
+    rows.push(mkRow('箍筋',sd,nDense+nMid,stirLen,
+      '加密 '+nDense+' 根@'+s1+' + 非加密 '+nMid+' 根@'+s2));
+  }
+  var weight=0,i;
+  for(i=0;i<rows.length;i++)weight+=rows[i].wt;
+  return {
+    rows:rows,weight:r2(weight),
+    brief:b+'×'+h+'　Ln='+fmt3(Ln/1000)+'m',
+    detail:'加密区 '+(c.anti==='一'?2:1.5)+'h='+fmt3((c.anti==='一'?2:1.5)*h/1000)+'m'
+  };
+}
+
+function calcSlab(it){
+  var p=it.params,c=S.cfg;
+  var h=pnum(p.h),Lx=pnum(p.Lx),Ly=pnum(p.Ly),hc=pnum(p.hc);
+  var dx=pnum(p.dx),sx=pnum(p.sx),dy=pnum(p.dy),sy=pnum(p.sy);
+  var cover=pnum(c.coverSlab);
+  var hp=(c.grade==='HPB300')?6.25:0;   /* 一级钢 180° 弯钩 6.25d */
+  if(!(Lx>0&&Ly>0&&dx>0&&sx>0))return null;
+  var rows=[];
+
+  var nx=ceil0((Ly-2*cover)/sx)+1;
+  rows.push(mkRow('X 向底筋',dx,nx,Lx+2*Math.max(5*dx,hc/2)+2*hp*dx,
+    '根数 ('+Ly+'−2×'+cover+')÷'+sx+'+1，端部 max(5d,支座半宽)'+(hp?'+弯钩':'')));
+
+  var ny=ceil0((Lx-2*cover)/sy)+1;
+  rows.push(mkRow('Y 向底筋',dy,ny,Ly+2*Math.max(5*dy,hc/2)+2*hp*dy,
+    '根数 ('+Lx+'−2×'+cover+')÷'+sy+'+1'));
+
+  if(pnum(p.face)===1&&pnum(p.df)>0){
+    var df=pnum(p.df),sf=pnum(p.sf)||200;
+    var la=laEmm(df);
+    var nfx=ceil0((Ly-2*cover)/sf)+1, nfy=ceil0((Lx-2*cover)/sf)+1;
+    rows.push(mkRow('X 向面筋',df,nfx,Lx+2*la,'两端锚固 laE='+cfgLaE()+'d'));
+    rows.push(mkRow('Y 向面筋',df,nfy,Ly+2*la,'两端锚固 laE='+cfgLaE()+'d'));
+  }
+  var weight=0,i;
+  for(i=0;i<rows.length;i++)weight+=rows[i].wt;
+  return {
+    rows:rows,weight:r2(weight),
+    brief:'板厚 '+h+'　'+fmt3(Lx/1000)+'×'+fmt3(Ly/1000)+'m',
+    detail:'底筋 '+dx+'@'+sx+' / '+dy+'@'+sy
+  };
+}
+
+function calcWall(it){
+  var p=it.params,c=S.cfg;
+  var t=pnum(p.t),L=pnum(p.L),H=pnum(p.H),rowsN=Math.max(1,pnum(p.rows)||2);
+  var dx=pnum(p.dx),sx=pnum(p.sx),dy=pnum(p.dy),sy=pnum(p.sy);
+  var dl=pnum(p.dl),sl=pnum(p.sl);
+  var cover=pnum(c.coverWall);
+  if(!(L>0&&H>0&&dx>0&&sx>0&&dy>0&&sy>0))return null;
+  var rows=[];
+  var laX=laEmm(dx),laY=laEmm(dy);
+
+  var nH=ceil0((H-2*cover)/sx)+1;
+  rows.push(mkRow('水平筋',dx,nH*rowsN,L+2*laX,
+    '每排 '+nH+' 根 × '+rowsN+' 排，端部锚固 laE='+cfgLaE()+'d'));
+
+  var lapV=(c.conn==='绑扎')?llEmm(dy):0;
+  var nV=ceil0((L-2*cover)/sy)+1;
+  rows.push(mkRow('竖向筋',dy,nV*rowsN,H+lapV,
+    '每排 '+nV+' 根 × '+rowsN+' 排'+(lapV?('，搭接 '+r3(lapV/1000)+'m'):'')));
+
+  if(dl>0&&sl>0){
+    var a=ceil0((L-2*cover)/sl),b2=ceil0((H-2*cover)/sl);
+    var nL=a*b2;
+    var lenL=(t-2*cover)+2*11.9*dl;
+    rows.push(mkRow('拉筋',dl,nL,lenL,a+' × '+b2+' 矩形布置'));
+  }
+  var weight=0,i;
+  for(i=0;i<rows.length;i++)weight+=rows[i].wt;
+  return {
+    rows:rows,weight:r2(weight),
+    brief:'墙厚 '+t+'　'+fmt3(L/1000)+'×'+fmt3(H/1000)+'m　'+rowsN+' 排',
+    detail:'水平 '+dx+'@'+sx+'　竖向 '+dy+'@'+sy
+  };
+}
+
+function calcItem(it){
+  if(!it||!SPEC[it.type])return null;
+  if(it.type==='col')return calcCol(it);
+  if(it.type==='beam')return calcBeam(it);
+  if(it.type==='slab')return calcSlab(it);
+  if(it.type==='wall')return calcWall(it);
+  return null;
+}
+
+/* 按直径汇总 */
+function sumByDia(){
+  var map={},i,j;
+  for(i=0;i<S.items.length;i++){
+    var r=calcItem(S.items[i]);
+    if(!r)continue;
+    for(j=0;j<r.rows.length;j++){
+      var w=r.rows[j],k=w.d;
+      if(!map[k])map[k]={d:w.d,n:0,len:0,wt:0};
+      map[k].n+=w.n;map[k].len+=w.total;map[k].wt+=w.wt;
+    }
+  }
+  var out=[];
+  for(var kk in map)if(map.hasOwnProperty(kk))out.push(map[kk]);
+  out.sort(function(a,b){return a.d-b.d;});
+  for(i=0;i<out.length;i++){out[i].len=r3(out[i].len);out[i].wt=r2(out[i].wt);}
+  return out;
+}
+/* 按构件类型汇总 */
+function sumByType(){
+  var map={},i;
+  for(i=0;i<S.items.length;i++){
+    var it=S.items[i],t=it.type;
+    if(!map[t])map[t]={type:t,cnt:0,wt:0};
+    map[t].cnt++;
+    map[t].wt+=itemWeight(it);
+  }
+  var out=[];
+  for(var k in map)if(map.hasOwnProperty(k)){map[k].wt=r2(map[k].wt);out.push(map[k]);}
+  out.sort(function(a,b){return b.wt-a.wt;});
+  return out;
+}
+/* 按部位汇总 */
+function sumByPos(){
+  var map={},i;
+  for(i=0;i<S.items.length;i++){
+    var it=S.items[i],p=(it.pos||'').trim()||'未分部';
+    if(!map[p])map[p]={pos:p,cnt:0,wt:0};
+    map[p].cnt++;map[p].wt+=itemWeight(it);
+  }
+  var out=[];
+  for(var k in map)if(map.hasOwnProperty(k)){map[k].wt=r2(map[k].wt);out.push(map[k]);}
+  out.sort(function(a,b){return b.wt-a.wt;});
+  return out;
+}
+/* ============ 与原生通信 ============ */
+function post(name,payload){
+  try{
+    if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers[name]){
+      window.webkit.messageHandlers[name].postMessage(payload);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ============ 路由 ============ */
+var cur=null;
+
+function go(h){location.hash=h;}
+
+function render(){
+  var h=location.hash||'#/list';
+  var app=$('app');
+  var m=h.match(/^#\/item/);
+  if(m){renderEditor(h);}
+  else if(h.indexOf('#/sum')===0){renderSum();}
+  else if(h.indexOf('#/set')===0){renderSet();}
+  else if(h.indexOf('#/new')===0){renderNew();}
+  else{renderList();}
+  navOn(h);
+}
+function navOn(h){
+  var r='list';
+  if(h.indexOf('#/sum')===0)r='sum';
+  else if(h.indexOf('#/set')===0)r='set';
+  else if(h.indexOf('#/item')===0)r='list';
+  var as=document.querySelectorAll('.nav a');
+  for(var i=0;i<as.length;i++){
+    as[i].className=(as[i].getAttribute('data-r')===r)?'on':'';
+  }
+}
+window.addEventListener('hashchange',render);
+
+/* ============ 列表 ============ */
+function renderList(){
+  var tw=totalWeight(),cnt=S.items.length;
+  var byDia=sumByDia(),lenAll=0,i;
+  for(i=0;i<byDia.length;i++)lenAll+=byDia[i].len;
+
+  var html='';
+  html+='<div class="hd"><h1>工程算量</h1></div>';
+  html+='<div class="hero"><div class="lbl">钢筋总重</div>';
+  html+='<div class="num">'+fmt(tw/1000,3)+'<small>t</small></div>';
+  html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+cnt+' 个构件</span><span>总长 '+fmt(lenAll,1)+' m</span></div></div>';
+
+  if(cnt===0){
+    html+='<div class="empty">还没有构件<br>点右下角 ＋ 新建一个，<br>柱 / 梁 / 板 / 墙都可以。</div>';
+  }else{
+    html+='<div class="seg">';
+    var tabs=[{k:'all',n:'全部'}];
+    for(var t in SPEC)if(SPEC.hasOwnProperty(t))tabs.push({k:t,n:SPEC[t].short});
+    for(i=0;i<tabs.length;i++){
+      html+='<button data-f="'+tabs[i].k+'" class="'+(filterType===tabs[i].k?'on':'')+'">'+tabs[i].n+'</button>';
+    }
+    html+='</div><div class="card">';
+    var shown=0;
+    for(i=0;i<S.items.length;i++){
+      var it=S.items[i];
+      if(filterType!=='all'&&it.type!==filterType)continue;
+      var r=calcItem(it);
+      shown++;
+      html+='<div class="ir" data-id="'+it.id+'"><div class="i-mid">';
+      html+='<div class="i-t1">'+esc(it.name||'未命名')+'<span class="tag">'+(SPEC[it.type]?SPEC[it.type].short:'?')+'</span></div>';
+      html+='<div class="i-t2">'+(it.pos?esc(it.pos)+' · ':'')+(r?esc(r.brief):'参数不完整')+'</div></div>';
+      html+='<div class="i-w">'+fmt(itemWeight(it),1)+'<i>kg</i></div></div>';
+    }
+    if(shown===0)html+='<div class="empty" style="padding:30px 0">该分类下暂无构件</div>';
+    html+='</div>';
+  }
+  html+='<button class="fab" id="fab">＋</button>';
+  html+='<div class="spacer"></div>';
+  $('app').innerHTML=html;
+  $('fab').onclick=function(){go('#/new');};
+
+  var rows=document.querySelectorAll('.ir');
+  for(i=0;i<rows.length;i++){
+    rows[i].onclick=(function(id){return function(){go('#/item?id='+id);};})(rows[i].getAttribute('data-id'));
+  }
+  var bs=document.querySelectorAll('.seg button');
+  for(i=0;i<bs.length;i++){
+    bs[i].onclick=(function(k){return function(){filterType=k;renderList();};})(bs[i].getAttribute('data-f'));
+  }
+}
+
+/* ============ 新建：选类型 ============ */
+function renderNew(){
+  var desc={
+    col:'截面 b×h、层高、纵筋根数、箍筋加密/非加密间距',
+    beam:'梁宽梁高、净跨、上下通长筋、腰筋、箍筋间距',
+    slab:'板厚、双向上净跨、底筋与面筋间距',
+    wall:'墙厚墙长墙高、水平筋、竖向筋、拉筋间距'
+  };
+  var cnt={},i;
+  for(i=0;i<S.items.length;i++){var t0=S.items[i].type;cnt[t0]=(cnt[t0]||0)+1;}
+  var html='<div class="hd"><button class="iconbtn" id="back">‹</button><h1>新建构件</h1><span style="width:34px"></span></div>';
+  for(var t in SPEC){
+    if(!SPEC.hasOwnProperty(t))continue;
+    var s=SPEC[t];
+    html+='<button class="btn line" style="text-align:left;padding:15px 16px;margin-bottom:2px" data-t="'+t+'">';
+    html+='<div style="display:flex;align-items:baseline;justify-content:space-between"><b style="font-size:16px;color:#1b2027">'+s.name+'</b>';
+    html+='<span style="font-size:12px;color:#a3a9b3">'+(cnt[t]?('已录 '+cnt[t]+' 个'):'')+'</span></div>';
+    html+='<div style="font-size:12.5px;color:#98a0ab;margin-top:5px;line-height:1.5">'+desc[t]+'</div></button>';
+  }
+  html+='<div class="hint">四类主构件覆盖现浇框架结构的大部分钢筋量。锚固、搭接、保护层在「设置」里统一改，单个构件不用重复填。</div>';
+  html+='<div class="spacer"></div>';
+  $('app').innerHTML=html;
+  $('back').onclick=function(){go('#/list');};
+  var bs=document.querySelectorAll('[data-t]');
+  for(i=0;i<bs.length;i++){
+    bs[i].onclick=(function(k){return function(){go('#/item?type='+k);};})(bs[i].getAttribute('data-t'));
+  }
+}
+
+/* ============ 编辑页 ============ */
+function renderEditor(hash){
+  var q={},s=hash.split('?')[1]||'';
+  s.split('&').forEach(function(kv){
+    if(!kv)return;
+    var a=kv.split('=');
+    q[a[0]]=decodeURIComponent(a[1]||'');
+  });
+  var isNew=!!q.type&&!q.id;
+  var it=null;
+  if(q.id){
+    for(var i=0;i<S.items.length;i++)if(S.items[i].id===q.id){it=S.items[i];break;}
+  }
+  if(!it){
+    if(!q.type){go('#/new');return;}
+    it={id:uid(),type:q.type,name:SPEC[q.type].name,pos:'',params:{},note:''};
+    isNew=true;
+  }
+  cur=it;
+  var spec=SPEC[it.type];
+  var html='';
+  html+='<div class="hd"><button class="iconbtn" id="back">‹</button><h1>'+esc(spec.name)+'</h1>';
+  html+='<button class="iconbtn" id="del" style="color:#cf4038">✕</button></div>';
+
+  html+='<div class="sec-t">基本信息</div><div class="card">';
+  html+='<label class="field"><span>名称</span><input type="text" id="f-name" value="'+esc(it.name)+'" placeholder="如 KZ-1"></label>';
+  html+='<label class="field"><span>部位 <i>楼层/区域</i></span><input type="text" id="f-pos" value="'+esc(it.pos)+'" placeholder="如 3层"></label>';
+  html+='</div>';
+
+  html+='<div class="sec-t">几何与配筋</div><div class="card" id="pbox">';
+  for(var j=0;j<spec.fields.length;j++){
+    var f=spec.fields[j];
+    var v=(it.params[f.k]!==undefined&&it.params[f.k]!==null&&it.params[f.k]!=='')?it.params[f.k]:f.d;
+    if(f.t==='bool'){
+      html+='<label class="field"><span>'+f.l+'</span><span class="sw"><input type="checkbox" data-k="'+f.k+'" '+(pnum(v)===1?'checked':'')+'><i></i></span></label>';
+    }else{
+      html+='<label class="field"><span>'+f.l+' <i>'+f.u+'</i></span><input type="number" inputmode="decimal" data-k="'+f.k+'" value="'+v+'" step="'+(f.step||1)+'"></label>';
+    }
+  }
+  html+='</div>';
+
+  html+='<div class="sec-t">实时计算</div><div class="calcbox" id="calc"></div>';
+
+  html+='<div class="sec-t">备注</div><div class="card">';
+  html+='<label class="field"><input type="text" class="wide" id="f-note" value="'+esc(it.note)+'" placeholder="可留空，会写进算量单"></label>';
+  html+='</div>';
+
+  html+='<button class="btn primary" id="save">'+(isNew?'保存构件':'保存修改')+'</button>';
+  html+='<button class="btn ghost" id="toSheet">生成这根的算量单</button>';
+  html+='<div class="spacer"></div>';
+
+  $('app').innerHTML=html;
+
+  /* 先把默认值写进 params，再渲染计算区 */
+  syncParams();
+  $('calc').innerHTML=calcBoxHtml(it);
+
+  $('back').onclick=function(){go('#/list');};
+  $('del').onclick=function(){
+    if(!isNew&&!confirm('删除「'+it.name+'」？'))return;
+    go('#/list');
+  };
+  $('save').onclick=function(){
+    syncParams();
+    it.name=($('f-name').value||'').trim()||spec.name;
+    it.pos=($('f-pos').value||'').trim();
+    it.note=($('f-note').value||'').trim();
+    var r=calcItem(it);
+    if(!r){alert('参数不完整，请检查几何尺寸与配筋是否都填了');return;}
+    if(isNew){
+      var nc=clone(it);S.items.push(nc);
+    }
+    save();
+    go('#/list');
+  };
+  $('toSheet').onclick=function(){
+    syncParams();
+    it.name=($('f-name').value||'').trim()||spec.name;
+    it.pos=($('f-pos').value||'').trim();
+    it.note=($('f-note').value||'').trim();
+    makeSheet([it],'算量单-'+it.name);
+  };
+
+  var box=$('pbox');
+  box.addEventListener('input',function(){syncParams();$('calc').innerHTML=calcBoxHtml(cur);});
+  box.addEventListener('change',function(){syncParams();$('calc').innerHTML=calcBoxHtml(cur);});
+}
+
+function syncParams(){
+  if(!cur)return;
+  var box=$('pbox');
+  if(!box)return;
+  var ins=box.querySelectorAll('[data-k]');
+  for(var i=0;i<ins.length;i++){
+    var el=ins[i],k=el.getAttribute('data-k');
+    if(el.type==='checkbox')cur.params[k]=el.checked?1:0;
+    else cur.params[k]=el.value;
+  }
+}
+
+function calcBoxHtml(it){
+  var r=calcItem(it);
+  if(!r)return '<div class="cline"><span>填完几何尺寸和配筋后自动出结果</span></div>';
+  var html='';
+  for(var i=0;i<r.rows.length;i++){
+    var w=r.rows[i];
+    html+='<div class="cline"><div><span>'+w.role+' C'+w.d+'</span><span class="cf">'+w.n+' 根 × '+fmt3(w.lenEach)+' m'+(w.note?('　'+w.note):'')+'</span></div><b>'+fmt(w.wt,1)+' kg</b></div>';
+  }
+  html+='<div class="ctot"><span>本构件小计</span><b>'+fmt(r.weight,1)+' kg</b></div>';
+  return html;
+}
+
+/* ============ 汇总页 ============ */
+function renderSum(){
+  var tw=totalWeight(),byDia=sumByDia(),byType=sumByType(),byPos=sumByPos();
+  var html='<div class="hd"><h1>汇总</h1></div>';
+  html+='<div class="hero"><div class="lbl">钢筋合计</div>';
+  html+='<div class="num">'+fmt(tw/1000,3)+'<small>t</small></div>';
+  html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+S.items.length+' 构件</span><span>'+byDia.length+' 种规格</span></div></div>';
+
+  if(!S.items.length){
+    html+='<div class="empty">还没有数据<br>先回「构件」页录几根</div><div class="spacer"></div>';
+    $('app').innerHTML=html;return;
+  }
+
+  html+='<div class="sec-t">按直径</div><div class="card"><div class="tbl">';
+  html+='<div class="tr h"><div class="c1">规格</div><div class="c2">总长 m</div><div class="c3">重量 kg</div><div class="c4">占比</div></div>';
+  for(var i=0;i<byDia.length;i++){
+    var d=byDia[i],p=tw>0?(d.wt/tw*100):0;
+    html+='<div class="tr"><div class="c1">C'+d.d+'</div><div class="c2">'+fmt(d.len,1)+'</div><div class="c3">'+fmt(d.wt,1)+'</div><div class="c4">'+fmt(p,1)+'%<div class="bar"><i style="width:'+Math.max(2,p)+'%"></i></div></div></div>';
+  }
+  html+='</div></div>';
+
+  html+='<div class="sec-t">按构件类型</div><div class="card"><div class="tbl">';
+  html+='<div class="tr h"><div class="c1">类型</div><div class="c2">数量</div><div class="c3">重量 kg</div><div class="c4">占比</div></div>';
+  for(i=0;i<byType.length;i++){
+    var t=byType[i],pp=tw>0?(t.wt/tw*100):0;
+    html+='<div class="tr"><div class="c1">'+(SPEC[t.type]?SPEC[t.type].name:t.type)+'</div><div class="c2">'+t.cnt+'</div><div class="c3">'+fmt(t.wt,1)+'</div><div class="c4">'+fmt(pp,1)+'%</div></div>';
+  }
+  html+='</div></div>';
+
+  if(byPos.length>1){
+    html+='<div class="sec-t">按部位</div><div class="card"><div class="tbl">';
+    html+='<div class="tr h"><div class="c1">部位</div><div class="c2">数量</div><div class="c3">重量 kg</div><div class="c4">占比</div></div>';
+    for(i=0;i<byPos.length;i++){
+      var q=byPos[i],pq=tw>0?(q.wt/tw*100):0;
+      html+='<div class="tr"><div class="c1">'+esc(q.pos)+'</div><div class="c2">'+q.cnt+'</div><div class="c3">'+fmt(q.wt,1)+'</div><div class="c4">'+fmt(pq,1)+'%</div></div>';
+    }
+    html+='</div></div>';
+  }
+
+  html+='<button class="btn primary" id="toSheet">生成算量单（长图）</button>';
+  html+='<button class="btn line" id="csv">导出明细 CSV</button>';
+  html+='<div class="hint">算量单是 3 倍图，微信发出去放大也清楚；CSV 带 BOM，Excel / WPS 打开中文不乱码。</div>';
+  html+='<div class="spacer"></div>';
+  $('app').innerHTML=html;
+
+  $('toSheet').onclick=function(){makeSheet(S.items,'算量单');};
+  $('csv').onclick=function(){exportCsv();};
+}
+
+/* ============ 设置页 ============ */
+function renderSet(){
+  var c=S.cfg;
+  function sel(k,opts,lab){
+    var h='<label class="field"><span>'+lab+'</span><select data-c="'+k+'">';
+    for(var i=0;i<opts.length;i++){
+      h+='<option value="'+opts[i]+'" '+((''+c[k])===(''+opts[i])?'selected':'')+'>'+opts[i]+'</option>';
+    }
+    return h+'</select></label>';
+  }
+  function num(k,lab,unit,step){
+    return '<label class="field"><span>'+lab+' <i>'+unit+'</i></span><input type="number" inputmode="decimal" data-c="'+k+'" value="'+c[k]+'" step="'+(step||1)+'"></label>';
+  }
+  var html='<div class="hd"><h1>设置</h1></div>';
+  html+='<div class="sec-t">工程</div><div class="card">';
+  html+='<label class="field"><span>项目名称</span><input type="text" id="c-project" value="'+esc(c.project)+'" placeholder="会印在算量单上"></label>';
+  html+='</div>';
+
+  html+='<div class="sec-t">材料与抗震</div><div class="card">';
+  html+=sel('conc',['C25','C30','C35','C40','C45','C50'],'混凝土强度等级');
+  html+=sel('anti',['一','二','三','四'],'抗震等级');
+  html+=sel('grade',['HRB400','HRB335','HPB300'],'主筋牌号');
+  html+=sel('conn',['机械','绑扎'],'连接方式');
+  html+=sel('lapRate',[25,50,100],'搭接百分率 %');
+  html+='</div>';
+
+  html+='<div class="sec-t">保护层</div><div class="card">';
+  html+=num('coverCol','柱','mm');
+  html+=num('coverBeam','梁','mm');
+  html+=num('coverSlab','板','mm');
+  html+=num('coverWall','墙','mm');
+  html+='</div>';
+
+  html+='<div class="sec-t">锚固</div><div class="card">';
+  html+=num('stock','定尺长度','mm',500);
+  html+=num('laEOverride','手动覆盖 laE','×d');
+  html+='<label class="field"><span>当前 laE</span><span style="color:#2b5f8f;font-weight:600">'+cfgLaE()+'d　llE '+cfgLlE()+'d</span></label>';
+  html+='</div>';
+  html+='<div class="hint">laE 默认按 16G101-1 表 4.2.1 的 lab 乘抗震系数取整（一级/二级 1.15、三级 1.05、四级 1.00）。表值可能与你那本规范有出入，算之前先对一眼；不确定就在上面填一个数覆盖掉。手动覆盖填 0 表示不用。</div>';
+
+  html+='<div class="sec-t">数据</div>';
+  html+='<button class="btn line" id="expData">导出备份（JSON）</button>';
+  html+='<button class="btn line" id="impData">导入备份</button>';
+  html+='<button class="btn danger" id="clear">清空全部构件</button>';
+  html+='<div class="hint">数据存在手机本地，卸载 App 会一起没掉。<br>换手机或重装之前先导一份备份出来。</div>';
+  html+='<div class="spacer"></div>';
+  $('app').innerHTML=html;
+
+  var box=$('app');
+  box.addEventListener('input',function(e){
+    var el=e.target;
+    if(el.getAttribute('data-c')){S.cfg[el.getAttribute('data-c')]=el.value;}
+    if(el.id==='c-project'){S.cfg.project=el.value;}
+  });
+  box.addEventListener('change',function(e){
+    var el=e.target;
+    if(el.getAttribute('data-c')){
+      S.cfg[el.getAttribute('data-c')]=el.value;
+      save();
+      renderSet();
+    }
+    if(el.id==='c-project'){S.cfg.project=el.value;save();}
+  });
+  $('expData').onclick=function(){
+    var ok=post('backup',JSON.stringify(S));
+    if(!ok)alert('备份需要装到手机上用，浏览器里只能导出 CSV');
+  };
+  $('impData').onclick=function(){
+    var s=prompt('把之前导出的 JSON 全文粘进来：');
+    if(!s)return;
+    try{
+      var o=JSON.parse(s);
+      S=normalize(o);save();renderSet();alert('已导入 '+S.items.length+' 个构件');
+    }catch(e){alert('解析失败：'+e.message);}
+  };
+  $('clear').onclick=function(){
+    if(!confirm('清空全部构件？删除后不能恢复。'))return;
+    S.items=[];save();go('#/list');
+  };
+}
+
+/* ============ CSV 导出 ============ */
+function csvCell(v){
+  var s=(''+v);
+  if(s.indexOf(',')>=0||s.indexOf('"')>=0||s.indexOf('\n')>=0)return '"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+function exportCsv(){
+  var c=S.cfg,lines=[],i,j;
+  lines.push(['工程算量单 · 钢筋明细'].map(csvCell).join(','));
+  lines.push(['项目',c.project||'—'].map(csvCell).join(','));
+  lines.push(['编制日期',todayStr()].map(csvCell).join(','));
+  lines.push(['计算依据','平法 22G101 / 16G101-1 表 4.2.1；'+(c.laEOverride>0?'laE 手动取值 ':'laE 自动 ')+cfgLaE()+'d；llE '+cfgLlE()+'d；'+c.conc+'，抗震'+c.anti+'级，'+c.grade+'，'+c.conn+'连接，搭接'+c.lapRate+'%'].map(csvCell).join(','));
+  lines.push('');
+  lines.push(['序号','部位','构件','类型','钢筋','直径mm','根数','单根长m','总长m','重量kg'].map(csvCell).join(','));
+  var tw=0,no=0;
+  for(i=0;i<S.items.length;i++){
+    var it=S.items[i],r=calcItem(it);
+    if(!r)continue;
+    for(j=0;j<r.rows.length;j++){
+      var w=r.rows[j];no++;
+      lines.push([no,it.pos||'',it.name,SPEC[it.type].name,w.role,w.d,w.n,r3(w.lenEach),r3(w.total),r2(w.wt)].map(csvCell).join(','));
+      tw+=w.wt;
+    }
+    lines.push(['','','　小计','','','','','',r3(itemLen(r)),r2(r.weight)].map(csvCell).join(','));
+  }
+  lines.push('');
+  lines.push(['合计','','','','','','','',r3(totalLen()),r2(tw)].map(csvCell).join(','));
+  lines.push(['合计（吨）','','','','','','','','',r3(tw/1000)].map(csvCell).join(','));
+  lines.push('');
+  lines.push(['按直径汇总'].map(csvCell).join(','));
+  lines.push(['直径mm','总长m','重量kg','占比%'].map(csvCell).join(','));
+  var bd=sumByDia();
+  for(i=0;i<bd.length;i++){
+    lines.push([bd[i].d,r3(bd[i].len),r2(bd[i].wt),tw>0?r2(bd[i].wt/tw*100):0].map(csvCell).join(','));
+  }
+  var text=lines.join('\r\n');
+  var ok=post('shareFile',{text:text,filename:'算量明细-'+(c.project||todayStr())+'.csv'});
+  if(!ok){
+    /* 浏览器预览环境：直接下载 */
+    var blob=new Blob(["\ufeff"+text],{type:'text/csv;charset=utf-8'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='算量明细-'+todayStr()+'.csv';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);
+  }
+}
+function totalLen(){
+  var bd=sumByDia(),t=0,i;
+  for(i=0;i<bd.length;i++)t+=bd[i].len;
+  return t;
+}
+function itemLen(r){
+  var t=0,i;
+  for(i=0;i<r.rows.length;i++)t+=r.rows[i].total;
+  return t;
+}
+
+/* ============ 算量单长图 ============ */
+function makeSheet(list,fname){
+  var c=S.cfg,W=900,M=46,SC=3;
+  var ops=[],y=0;
+  var mc=document.createElement('canvas').getContext('2d');
+  function mw(s,font){mc.font=font;return mc.measureText(s).width;}
+  function tx(s,x,yy,font,color,align){
+    ops.push({t:'t',s:''+s,x:x,y:yy,font:font,color:color||'#1b2027',align:align||'left'});
+  }
+  function rect(x,yy,w,h,color,r){ops.push({t:'r',x:x,y:yy,w:w,h:h,color:color,r:r||0});}
+  function hl(x1,y1,x2,y2,color,w){ops.push({t:'l',x1:x1,y1:y1,x2:x2,y2:y2,color:color,w:w||1});}
+  function wrap(s,font,maxW,maxLines){
+    var out=[],buf='';
+    for(var i=0;i<s.length;i++){
+      var t2=buf+s.charAt(i);
+      if(mw(t2,font)>maxW&&buf){out.push(buf);buf=s.charAt(i);}
+      else buf=t2;
+    }
+    if(buf)out.push(buf);
+    if(maxLines&&out.length>maxLines){
+      out=out.slice(0,maxLines);
+      out[maxLines-1]=out[maxLines-1].slice(0,Math.max(4,out[maxLines-1].length-1))+'…';
+    }
+    return out;
+  }
+
+  var items=[],i,j,k,tw=0,tlen=0;
+  for(i=0;i<list.length;i++){
+    var r=calcItem(list[i]);
+    if(!r)continue;
+    items.push({it:list[i],r:r});
+    tw+=r.weight;
+    for(j=0;j<r.rows.length;j++)tlen+=r.rows[j].total;
+  }
+  if(!items.length){alert('没有可出表的构件');return;}
+
+  /* —— 头部 —— */
+  var headH=118;
+  rect(0,0,W,headH,'#1e4a72',0);
+  tx(c.project||'钢筋算量单',M,50,'600 30px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#ffffff');
+  tx('钢筋算量单　·　明细与汇总',M,88,'400 19px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','rgba(255,255,255,.78)');
+  tx('编制日期 '+todayStr(),W-M,50,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','rgba(255,255,255,.85)','right');
+  tx(items.length+' 个构件　'+sumByDia().length+' 种规格',W-M,84,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','rgba(255,255,255,.85)','right');
+  y=headH+34;
+
+  /* —— 计算依据 —— */
+  var basis='计算依据：平法图集构造做法；laE='+(c.laEOverride>0?'手动取值 ':'自动取 ')+cfgLaE()+'d，llE='+cfgLlE()+'d（搭接 '+c.lapRate+'%）。材料：'+c.conc+'，抗震'+c.anti+'级，'+c.grade+'，'+c.conn+'连接，保护层 柱'+c.coverCol+'/梁'+c.coverBeam+'/板'+c.coverSlab+'/墙'+c.coverWall+' mm。单位重按 0.00617d² kg/m。';
+  var bl=wrap(basis,'400 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',W-2*M,4);
+  for(i=0;i<bl.length;i++){tx(bl[i],M,y+6,'400 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#6b7280');y+=25;}
+  y+=14;
+
+  /* —— 明细 —— */
+  var cw=[186,66,66,132,132,250];
+  var colX=[],acc=M;
+  for(i=0;i<cw.length;i++){colX.push(acc);acc+=cw[i];}
+
+  for(var n2=0;n2<items.length;n2++){
+    var obj=items[n2],it=obj.it,res=obj.r;
+    var title=(n2+1)+'　'+(it.name||'未命名')+(it.pos?('　·　'+it.pos):'');
+    tx(title,M,y+22,'600 21px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#1b2027');
+    tx(SPEC[it.type].name+'　'+res.brief,W-M,y+22,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
+    y+=34;
+
+    rect(M,y,W-2*M,36,'#f4f7fa',8);
+    var ths=['钢筋','直径','根数','单根长 m','总长 m','重量 kg'];
+    for(i=0;i<ths.length;i++){
+      tx(ths[i],colX[i]+(i>1?cw[i]-14:10),y+23,'500 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#7b8492',(i>1?'right':'left'));
+    }
+    y+=36;
+    for(j=0;j<res.rows.length;j++){
+      var w=res.rows[j];
+      tx(w.role,colX[0]+10,y+24,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b');
+      tx('C'+w.d,colX[1]+cw[1]-14,y+24,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b','right');
+      tx(w.n,colX[2]+cw[2]-14,y+24,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b','right');
+      tx(fmt3(w.lenEach),colX[3]+cw[3]-14,y+24,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b','right');
+      tx(fmt3(w.total),colX[4]+cw[4]-14,y+24,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b','right');
+      tx(fmt(w.wt,2),colX[5]+cw[5]-14,y+24,'500 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#1b2027','right');
+      y+=30;
+      hl(M,y,W-M,y,'#eef1f5',1);
+    }
+    tx('小计',colX[0]+10,y+26,'600 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c');
+    tx(fmt(res.weight,2)+' kg',colX[5]+cw[5]-14,y+26,'600 19px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c','right');
+    y+=38;
+    if(it.note){
+      var nl=wrap('备注：'+it.note,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',W-2*M,2);
+      for(i=0;i<nl.length;i++){tx(nl[i],M,y+12,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#8c949f');y+=23;}
+      y+=6;
+    }
+    y+=14;
+  }
+
+  /* —— 汇总 —— */
+  hl(M,y,W-M,y,'#d7dee6',1.5);
+  y+=30;
+  tx('按直径汇总',M,y+18,'600 22px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#1b2027');
+  y+=34;
+  var bd=sumByDia();
+  var cw2=[120,220,220,250],colX2=[],a2=M;
+  for(i=0;i<cw2.length;i++){colX2.push(a2);a2+=cw2[i];}
+  rect(M,y,W-2*M,36,'#f4f7fa',8);
+  var h2=['直径','总长 m','重量 kg','占比'];
+  for(i=0;i<h2.length;i++)tx(h2[i],colX2[i]+(i?cw2[i]-14:10),y+23,'500 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#7b8492',(i?'right':'left'));
+  y+=36;
+  for(i=0;i<bd.length;i++){
+    var d=bd[i],pct=tw>0?bd[i].wt/tw*100:0;
+    tx('C'+d.d,colX2[0]+10,y+23,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b');
+    tx(fmt3(d.len),colX2[1]+cw2[1]-14,y+23,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b','right');
+    tx(fmt(d.wt,2),colX2[2]+cw2[2]-14,y+23,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b','right');
+    tx(fmt(pct,1)+'%',colX2[3]+cw2[3]-14,y+23,'400 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#2c333b','right');
+    y+=30;
+    hl(M,y,W-M,y,'#eef1f5',1);
+  }
+
+  /* —— 合计 —— */
+  y+=26;
+  rect(M,y,W-2*M,88,'#eef3f8',10);
+  tx('钢筋合计',M+20,y+36,'500 19px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#4b5563');
+  tx(fmt(tw/1000,3)+' t',M+20,y+70,'600 30px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c');
+  tx(fmt(tw,2)+' kg',W-M-20,y+36,'600 22px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c','right');
+  tx('总长 '+fmt(tlen,2)+' m',W-M-20,y+70,'400 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#6b7280','right');
+  y+=88;
+  y+=24;
+
+  var foot=wrap('说明：本表为按图集构造规则计算的钢筋明细，用于备料与工程量核对；构件尺寸、配筋以施工图为准，下料长度需按现场接头位置与弯曲调整值二次复核。','400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',W-2*M,3);
+  for(i=0;i<foot.length;i++){tx(foot[i],M,y+10,'400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#a3a9b3');y+=22;}
+  var H=y+M;
+
+  /* —— 绘制 —— */
+  var cv=document.createElement('canvas');
+  cv.width=W*SC;cv.height=Math.ceil(H)*SC;
+  var g=cv.getContext('2d');
+  g.scale(SC,SC);
+  g.fillStyle='#ffffff';g.fillRect(0,0,W,H);
+  for(i=0;i<ops.length;i++){
+    var o=ops[i];
+    if(o.t==='r'){
+      g.fillStyle=o.color;
+      if(o.r){
+        var rr=o.r,x0=o.x,y0=o.y,w0=o.w,h0=o.h;
+        g.beginPath();
+        g.moveTo(x0+rr,y0);
+        g.arcTo(x0+w0,y0,x0+w0,y0+h0,rr);
+        g.arcTo(x0+w0,y0+h0,x0,y0+h0,rr);
+        g.arcTo(x0,y0+h0,x0,y0,rr);
+        g.arcTo(x0,y0,x0+w0,y0,rr);
+        g.closePath();g.fill();
+      }else g.fillRect(o.x,o.y,o.w,o.h);
+    }else if(o.t==='l'){
+      g.strokeStyle=o.color;g.lineWidth=o.w;
+      g.beginPath();g.moveTo(o.x1,o.y1);g.lineTo(o.x2,o.y2);g.stroke();
+    }else{
+      g.font=o.font;g.fillStyle=o.color;g.textAlign=o.align;g.textBaseline='alphabetic';
+      g.fillText(o.s,o.x,o.y);
+    }
+  }
+  var df=new Date();
+  var name=(fname||'算量单')+'-'+df.getFullYear()+pad2(df.getMonth()+1)+pad2(df.getDate())+'-'+pad2(df.getHours())+pad2(df.getMinutes());
+  var dataUrl=cv.toDataURL('image/png');
+  if(!post('shareImage',{dataUrl:dataUrl,filename:name+'.png'})){
+    showPreview(dataUrl,name);
+  }
+}
+
+function showPreview(dataUrl,name){
+  var old=document.getElementById('pv');
+  if(old)old.parentNode.removeChild(old);
+  var d=document.createElement('div');
+  d.className='mask';d.id='pv';
+  d.innerHTML='<img src="'+dataUrl+'"><div class="tip">长图已生成（3 倍分辨率）。<br>浏览器预览下可长按保存；手机上会直接唤起分享面板。</div><button id="pvclose">关闭</button>';
+  document.body.appendChild(d);
+  document.getElementById('pvclose').onclick=function(){d.parentNode.removeChild(d);};
+}
+
+/* ============ 启动 ============ */
+render();
+})();
+</script>
+</body>
+</html>
