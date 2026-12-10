@@ -207,16 +207,16 @@ var SPEC={
   ring:{
     name:'暗挖圈梁',short:'圈梁',
     fields:[
-      {k:'shape',l:'轮廓',t:'sel',opts:['圆形','自定义周长'],d:'圆形'},
-      {k:'D',l:'中线直径 D',u:'mm',d:6000,step:100},
-      {k:'L',l:'中线周长（自定义）',u:'mm',d:19000,step:100},
-      {k:'b',l:'梁宽 b（径向）',u:'mm',d:500,step:50},
-      {k:'h',l:'梁高 h（竖向）',u:'mm',d:600,step:50},
+      {k:'Din',l:'内圆直径',u:'mm',d:6000,step:100},
+      {k:'b',l:'梁宽（壁厚）',u:'mm',d:500,step:50},
+      {k:'h',l:'梁高（竖向）',u:'mm',d:600,step:50},
       {k:'n',l:'环向主筋根数',u:'根',d:12,step:1},
       {k:'d',l:'环向主筋直径',u:'mm',d:22,step:2},
+      {k:'Lcut',l:'环向主筋下料长度',u:'mm',d:12000,step:500},
       {k:'sd',l:'箍筋直径',u:'mm',d:8,step:2},
-      {k:'s',l:'箍筋间距（环向）',u:'mm',d:200,step:10},
-      {k:'seg',l:'分幅段数',u:'段',d:1,step:1}
+      {k:'Lst',l:'同一断面箍筋总长',u:'mm',d:2190,step:10},
+      {k:'s',l:'箍筋环向间距',u:'mm',d:200,step:10},
+      {k:'cover',l:'保护层厚度',u:'mm',d:25,step:5}
     ]
   }
 };
@@ -294,6 +294,14 @@ function itemWeight(it){
 function totalWeight(){
   var t=0;
   for(var i=0;i<S.items.length;i++)t+=itemWeight(S.items[i]);
+  return t;
+}
+function totalConcrete(){
+  var t=0,i;
+  for(i=0;i<S.items.length;i++){
+    var r=calcItem(S.items[i]);
+    if(r&&r.concrete)t+=r.concrete.vol;
+  }
   return t;
 }
 /* ============ 计算引擎（单位：输入 mm，输出长度 m / 重量 kg） ============ */
@@ -456,43 +464,50 @@ function calcWall(it){
   };
 }
 
-/* 暗挖圈梁：闭合环形梁。主筋沿环向（周长方向），箍筋沿环向均布 */
+/* 暗挖圈梁：空心圆柱（环形截面）。主筋沿环向，箍筋沿环向均布，混凝土按环面积×梁高 */
 function calcRing(it){
   var p=it.params,c=S.cfg;
-  var shape=p.shape||'圆形';
-  var D=pnum(p.D),Lin=pnum(p.L);
-  var b=pnum(p.b),h=pnum(p.h);
-  var n=pnum(p.n),d=pnum(p.d),sd=pnum(p.sd),s=pnum(p.s)||200;
-  var seg=Math.max(1,pnum(p.seg)||1);
-  var cover=pnum(c.coverRing);
-  if(!(b>0&&h>0&&n>0&&d>0))return null;
-  var L=(shape==='圆形')?(Math.PI*D):Lin;
-  if(!(L>0))return null;
+  var Din=pnum(p.Din),b=pnum(p.b),h=pnum(p.h);
+  var n=pnum(p.n),d=pnum(p.d),Lcut=pnum(p.Lcut);
+  var sd=pnum(p.sd),Lst=pnum(p.Lst),s=pnum(p.s)||200;
+  var cover=(p.cover!==undefined&&p.cover!==''&&pnum(p.cover)>0)?pnum(p.cover):pnum(c.coverRing);
+  if(!(Din>0&&b>0&&h>0&&n>0&&d>0))return null;
 
-  var stock=pnum(c.stock)||9000;
-  /* 接头：定尺接头（每超过一个定尺加一个）+ 分幅施工缝处的接头 */
-  var jStock=Math.max(0,ceil0(L/stock)-1);
-  var jSeg=Math.max(0,seg-1);
-  var joints=jStock+jSeg;
-  var lapLen=(c.conn==='绑扎')?llEmm(d):0;
+  var Dm=Din+b;                 /* 中线直径 = 内径 + 壁厚 */
+  var L=Math.PI*Dm;             /* 环向中线周长 */
+  var isLap=(c.conn==='绑扎');
+  var lapLen=isLap?llEmm(d):0;
+
+  /* 由下料长度反推每圈段数与接头数 */
+  var seg=(Lcut>0)?Math.max(1,ceil0(L/Lcut)):1;
+  var jp=Math.max(0,seg-1);
+  var joints=jp*n;
 
   var rows=[];
-  rows.push(mkRow('环向主筋',d,n,L+joints*lapLen,
-    '中线周长 '+fmt3(L/1000)+'m，接头 '+joints+' 处'+
-    (lapLen?('，每处搭接 '+r3(lapLen/1000)+'m'):('，机械连接不增料'))));
+  rows.push(mkRow('环向主筋',d,n,L+jp*lapLen,
+    '中线周长 '+fmt3(L/1000)+'m ÷ 下料 '+fmt3(Lcut/1000)+'m → 每圈 '+seg+' 段、接头 '+jp+' 个（共 '+joints+' 个）'+
+    (isLap?('，搭接 '+r3(lapLen/1000)+'m/处'):'，机械连接不计搭接')));
 
-  var cn=Math.max(1,ceil0(L/s));
-  var stirLen=2*((b-2*cover)+(h-2*cover))+2*11.9*sd;
-  rows.push(mkRow('箍筋',sd,cn,stirLen,
-    '沿环向 '+cn+' 道 @'+s+'（闭合环不加首尾）'));
+  var cn=1;
+  if(sd>0&&Lst>0){
+    cn=Math.max(1,ceil0(L/s));
+    rows.push(mkRow('箍筋',sd,cn,Lst,
+      '沿环向 '+cn+' 道 @'+s+'，每道 '+fmt3(Lst/1000)+'m（闭合环不加首尾）'));
+  }
 
   var weight=0,i;
   for(i=0;i<rows.length;i++)weight+=rows[i].wt;
+
+  /* 混凝土：环形截面面积 × 梁高 */
+  var Do=Din+2*b;
+  var area=Math.PI/4*(Do*Do-Din*Din);   /* mm² */
+  var vol=area*h/1e9;                    /* m³ */
+
   return {
     rows:rows,weight:r2(weight),
-    brief:(shape==='圆形'?('环形 D='+D):('环形 周长 '+fmt3(L/1000)+'m'))+
-      '　'+b+'×'+h+'　'+n+'C'+d,
-    detail:'环向主筋 L='+fmt3(L/1000)+'m，箍筋 '+cn+' 道'
+    brief:'内径'+Din+'　外径 '+Do+'　h='+h+'　'+n+'C'+d,
+    detail:'中线周长 '+fmt3(L/1000)+'m，箍筋 '+cn+' 道',
+    concrete:{area:r3(area/1e6),vol:r3(vol),h:h,Do:Do,vol2:r2(vol)}
   };
 }
 
@@ -600,7 +615,10 @@ function renderList(){
   html+='<div class="hd"><h1>工程算量</h1></div>';
   html+='<div class="hero"><div class="lbl">'+(S.cfg.project?(esc(S.cfg.project)+' · '):'')+'钢筋总重</div>';
   html+='<div class="num">'+fmt(tw/1000,3)+'<small>t</small></div>';
-  html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+cnt+' 个构件</span><span>总长 '+fmt(lenAll,1)+' m</span></div></div>';
+  var tc=totalConcrete();
+  html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+cnt+' 个构件</span><span>总长 '+fmt(lenAll,1)+' m</span>';
+  if(tc>0)html+='<span>混凝土 '+fmt(tc,2)+' m³</span>';
+  html+='</div></div>';
 
   if(cnt===0){
     html+='<div class="empty">还没有构件<br>点右下角 ＋ 新建一个，<br>柱 / 梁 / 板 / 墙都可以。</div>';
@@ -648,7 +666,7 @@ function renderNew(){
     beam:'梁宽梁高、净跨、上下通长筋、腰筋、箍筋间距',
     slab:'板厚、双向上净跨、底筋与面筋间距',
     wall:'墙厚墙长墙高、水平筋、竖向筋、拉筋间距',
-    ring:'环形圈梁：中线直径或周长、梁宽梁高、环向主筋、环向箍筋'
+    ring:'空心圆柱：内圆直径、梁宽（壁厚）、梁高、环向主筋与下料长度、箍筋、保护层，同步出混凝土量'
   };
   var cnt={},i;
   for(i=0;i<S.items.length;i++){var t0=S.items[i].type;cnt[t0]=(cnt[t0]||0)+1;}
@@ -717,7 +735,7 @@ function renderEditor(hash){
     }
   }
   html+='</div>';
-  if(it.type==='ring')html+='<div class="hint">圆形轮廓（竖井锁口、圆形暗挖）直接填「中线直径」，周长按 π×D 自动带出，下面那格会置灰不用改；马蹄形、直墙拱形这类按开挖轮廓的实际周长填「自定义周长」，主筋和箍筋都沿这个周长走。</div>';
+  if(it.type==='ring')html+='<div class="hint">空心圆柱：内圆直径 + 梁宽（壁厚）定出环的中线，主筋沿中线周长绕一圈。填了「下料长度」后，按周长 ÷ 下料长度 自动定每圈几段、几个接头，搭接长度按当前连接方式和搭接百分率取；混凝土按环形截面面积 × 梁高算。</div>';
 
   html+='<div class="sec-t">实时计算</div><div class="calcbox" id="calc"></div>';
 
@@ -762,28 +780,8 @@ function renderEditor(hash){
   };
 
   var box=$('pbox');
-  updateRingUI();
-  box.addEventListener('input',function(){syncParams();updateRingUI();$('calc').innerHTML=calcBoxHtml(cur);});
-  box.addEventListener('change',function(){syncParams();updateRingUI();$('calc').innerHTML=calcBoxHtml(cur);});
-}
-
-/* 圈梁：圆形轮廓时锁定周长输入，按 π×D 带出 */
-function updateRingUI(){
-  if(!cur||cur.type!=='ring')return;
-  var sel=document.querySelector('[data-k="shape"]');
-  var lin=document.querySelector('[data-k="L"]');
-  var din=document.querySelector('[data-k="D"]');
-  if(!sel||!lin||!din)return;
-  var circ=(sel.value==='圆形');
-  lin.disabled=circ;
-  lin.style.opacity=circ?'0.45':'1';
-  din.disabled=!circ;
-  din.style.opacity=circ?'1':'0.45';
-  if(circ){
-    var c2=Math.round(Math.PI*pnum(din.value));
-    lin.value=c2;
-    cur.params.L=c2;
-  }
+  box.addEventListener('input',function(){syncParams();$('calc').innerHTML=calcBoxHtml(cur);});
+  box.addEventListener('change',function(){syncParams();$('calc').innerHTML=calcBoxHtml(cur);});
 }
 
 function syncParams(){
@@ -806,6 +804,9 @@ function calcBoxHtml(it){
     var w=r.rows[i];
     html+='<div class="cline"><div><span>'+w.role+' C'+w.d+'</span><span class="cf">'+w.n+' 根 × '+fmt3(w.lenEach)+' m'+(w.note?('　'+w.note):'')+'</span></div><b>'+fmt(w.wt,1)+' kg</b></div>';
   }
+  if(r.concrete){
+    html+='<div class="cline"><div><span>混凝土（环形截面）</span><span class="cf">外径 '+r.concrete.Do+'，环面积 '+fmt(r.concrete.area,3)+' m² × 梁高 '+fmt3(r.concrete.h/1000)+' m</span></div><b>'+fmt(r.concrete.vol,3)+' m³</b></div>';
+  }
   html+='<div class="ctot"><span>本构件小计</span><b>'+fmt(r.weight,1)+' kg</b></div>';
   return html;
 }
@@ -816,11 +817,25 @@ function renderSum(){
   var html='<div class="hd"><h1>汇总</h1></div>';
   html+='<div class="hero"><div class="lbl">钢筋合计</div>';
   html+='<div class="num">'+fmt(tw/1000,3)+'<small>t</small></div>';
-  html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+S.items.length+' 构件</span><span>'+byDia.length+' 种规格</span></div></div>';
+  var tc=totalConcrete();
+  html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+S.items.length+' 构件</span><span>'+byDia.length+' 种规格</span>';
+  if(tc>0)html+='<span>混凝土 '+fmt(tc,2)+' m³</span>';
+  html+='</div></div>';
 
   if(!S.items.length){
     html+='<div class="empty">还没有数据<br>先回「构件」页录几根</div><div class="spacer"></div>';
     $('app').innerHTML=html;return;
+  }
+
+  if(tc>0){
+    html+='<div class="sec-t">混凝土用量</div><div class="card"><div class="tbl">';
+    html+='<div class="tr h"><div class="c1">构件</div><div class="c2">环面积 m²</div><div class="c3">体积 m³</div><div class="c4">部位</div></div>';
+    for(var q2=0;q2<S.items.length;q2++){
+      var it2=S.items[q2],r2c=calcItem(it2);
+      if(!r2c||!r2c.concrete)continue;
+      html+='<div class="tr"><div class="c1" style="flex:0 0 96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(it2.name)+'</div><div class="c2">'+fmt(r2c.concrete.area,3)+'</div><div class="c3">'+fmt(r2c.concrete.vol,3)+'</div><div class="c4">'+esc(it2.pos||'—')+'</div></div>';
+    }
+    html+='</div></div>';
   }
 
   html+='<div class="sec-t">按直径</div><div class="card"><div class="tbl">';
@@ -977,6 +992,21 @@ function exportCsv(){
   for(i=0;i<bd.length;i++){
     lines.push([bd[i].d,r3(bd[i].len),r2(bd[i].wt),tw>0?r2(bd[i].wt/tw*100):0].map(csvCell).join(','));
   }
+  var tc=0,cList=[];
+  for(i=0;i<S.items.length;i++){
+    var rit=calcItem(S.items[i]);
+    if(rit&&rit.concrete){
+      cList.push([S.items[i].pos||'',S.items[i].name,rit.concrete.Do,pnum(S.items[i].params.Din),rit.concrete.h,r3(rit.concrete.area),r3(rit.concrete.vol)]);
+      tc+=rit.concrete.vol;
+    }
+  }
+  if(cList.length){
+    lines.push('');
+    lines.push(['混凝土用量（环形构件）'].map(csvCell).join(','));
+    lines.push(['部位','构件','外径mm','内径mm','梁高mm','环面积m2','体积m3'].map(csvCell).join(','));
+    for(i=0;i<cList.length;i++)lines.push(cList[i].map(csvCell).join(','));
+    lines.push(['合计','','','','','',r3(tc)].map(csvCell).join(','));
+  }
   var text=lines.join('\r\n');
   var ok=post('shareFile',{text:text,filename:'算量明细-'+(c.project||todayStr())+'.csv'});
   if(!ok){
@@ -1026,12 +1056,13 @@ function makeSheet(list,fname){
     return out;
   }
 
-  var items=[],i,j,k,tw=0,tlen=0;
+  var items=[],i,j,k,tw=0,tlen=0,cvol=0;
   for(i=0;i<list.length;i++){
     var r=calcItem(list[i]);
     if(!r)continue;
     items.push({it:list[i],r:r});
     tw+=r.weight;
+    if(r.concrete)cvol+=r.concrete.vol;
     for(j=0;j<r.rows.length;j++)tlen+=r.rows[j].total;
   }
   if(!items.length){alert('没有可出表的构件');return;}
@@ -1059,8 +1090,13 @@ function makeSheet(list,fname){
   for(var n2=0;n2<items.length;n2++){
     var obj=items[n2],it=obj.it,res=obj.r;
     var title=(n2+1)+'　'+(it.name||'未命名')+(it.pos?('　·　'+it.pos):'');
-    tx(title,M,y+22,'600 21px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#1b2027');
-    tx(SPEC[it.type].name+'　'+res.brief,W-M,y+22,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
+    var rname=SPEC[it.type].name+'　'+res.brief;
+    var tF='600 21px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    var sF='400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    var avail=W-2*M-mw(rname,sF)-32;
+    var tl=wrap(title,tF,Math.max(120,avail),1);
+    tx(tl[0],M,y+22,tF,'#1b2027');
+    tx(rname,W-M,y+22,sF,'#98a0ab','right');
     y+=34;
 
     rect(M,y,W-2*M,36,'#f4f7fa',8);
@@ -1083,6 +1119,11 @@ function makeSheet(list,fname){
     tx('小计',colX[0]+10,y+26,'600 18px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c');
     tx(fmt(res.weight,2)+' kg',colX[5]+cw[5]-14,y+26,'600 19px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c','right');
     y+=38;
+    if(res.concrete){
+      tx('混凝土用量　'+fmt(res.concrete.vol,3)+' m³',colX[0]+10,y+12,'500 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#3f4854');
+      tx('环形截面 '+fmt(res.concrete.area,3)+' m² × 梁高 '+fmt3(res.concrete.h/1000)+' m（外径 '+res.concrete.Do+'）',W-M,y+12,'400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
+      y+=26;
+    }
     if(it.note){
       var nl=wrap('备注：'+it.note,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',W-2*M,2);
       for(i=0;i<nl.length;i++){tx(nl[i],M,y+12,'400 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#8c949f');y+=23;}
@@ -1121,6 +1162,14 @@ function makeSheet(list,fname){
   tx(fmt(tw,2)+' kg',W-M-20,y+36,'600 22px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c','right');
   tx('总长 '+fmt(tlen,2)+' m',W-M-20,y+70,'400 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#6b7280','right');
   y+=88;
+  if(cvol>0){
+    y+=14;
+    rect(M,y,W-2*M,64,'#f7f9fb',10);
+    tx('混凝土合计',M+20,y+26,'500 17px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#4b5563');
+    tx(fmt(cvol,3)+' m³',M+20,y+52,'600 24px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#22527c');
+    tx('环形构件按环形截面 × 梁高计算',W-M-20,y+40,'400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif','#98a0ab','right');
+    y+=64;
+  }
   y+=24;
 
   var foot=wrap('说明：本表为按图集构造规则计算的钢筋明细，用于备料与工程量核对；构件尺寸、配筋以施工图为准，下料长度需按现场接头位置与弯曲调整值二次复核。','400 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',W-2*M,3);
