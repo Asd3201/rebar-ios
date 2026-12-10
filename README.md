@@ -1,66 +1,52 @@
-# 记账本 iOS v2.0（TrollStore 版）
+# 工程算量（Takeoff）
 
-同一套界面/数据逻辑，安卓版网页资源直接复用，外面套一个 WKWebView 原生壳，编译出**未签名（ad-hoc 签名）IPA**，用 TrollStore 直接装。
+钢筋算量的 iOS 小工具，离线、单机、不需要账号。用 WKWebView 承载一个本地单文件页面，计算全在 JS 里做，不联网、不上传任何数据。
 
-- 显示名：记账本（主屏图标下就是这个）
-- Bundle ID：`com.ledger.salary`
-- 最低系统：iOS 14.0（TrollStore 2 支持的 iOS 14.0 – 16.6.1 / 17.0）
-- 数据存储：WKWebView 的 localStorage（存在 App 沙盒里），卸载 App 数据会没，用「备份」导出 JSON 保底
-- 备份/恢复：备份走原生桥 → 生成 `记账本备份-yyyyMMdd-HHmm.json` → 弹系统分享面板，存到「文件」即可；恢复在设置页点「恢复」选这个 JSON 文件
+产物是**未签名 IPA**，用 TrollStore 直接装（iOS 14.0 以上、arm64 机型）。
 
-## 目录结构
+## 功能
 
-```
-ledger-ios/
-├─ project.yml                  # XcodeGen 工程描述（推荐用它生成 xcodeproj）
-├─ .github/workflows/ios.yml    # GitHub Actions：云端 macOS 编译 + 打包 IPA
-├─ LedgerApp/
-│  ├─ AppDelegate.swift         # 入口，纯代码 UIWindow
-│  ├─ WebViewController.swift   # WKWebView + alert/confirm/prompt 回调 + 备份分享
-│  ├─ Info.plist                # 显示名、竖屏、文件共享
-│  ├─ Assets.xcassets/          # AppIcon（绿底账本 + ￥）
-│  └─ www/index.html            # 记账本全部页面与逻辑（单文件，已做 iOS 安全区适配）
-└─ README.md
-```
+**录入（参数化，四类构件）**
 
-## 怎么出 IPA（不用 Mac，不用开发者账号）
-
-1. 打开 github.com，登录后点右上角 **+ → New repository**，名字随便（例如 `ledger-ios`），选 **Public**（public 仓库的 macOS 编译额度不限），**不要**勾选任何初始化文件，创建。
-2. 在新仓库页面点 **uploading an existing file**，把本文件夹里的 `project.yml`、`LedgerApp` 文件夹、`README.md` 一起拖进去（`.github` 文件夹也要拖，网页上传支持拖文件夹），Commit。
-3. 进仓库 **Actions** 标签页 → 左侧选 **build-ipa** → 右侧 **Run workflow** → 绿色按钮。第一次会提示启用 Actions，点允许即可。
-4. 等 5–10 分钟，任务变绿后点进去，页面底部 **Artifacts → LedgerBook-ipa** 下载，得到一个 zip，解开里面就是 `LedgerBook.ipa`。
-5. 把 `LedgerBook.ipa` 传到 iPhone（微信传文件→用其他应用打开→存到「文件」，或 iCloud/爱思/隔空投送都行），用 **TrollStore → 点右上角 + → Install IPA**，选中它安装。
-
-后续改代码（比如换界面文字）只要重新 Commit，Actions 会自动跑一遍，再去 Artifacts 下新 IPA 覆盖安装即可，**同 Bundle ID 覆盖安装，localStorage 里的账目不会丢**。
-
-## 本机（Windows）已经做过的事
-
-- 网页端已改：`iosBridge()` 探测 `window.webkit.messageHandlers.backup`；备份优先走 iOS 桥，其次安卓桥，都没有就提示不支持；恢复走隐藏 `<input type=file>` + FileReader，读完仍走原来的校验覆盖流程。
-- 已加 `viewport-fit=cover` 与安全区 CSS：顶部避让刘海/灵动岛，底部导航与悬浮按钮抬高 `safe-area-inset-bottom`。
-- 已在本机 Edge 里跑过改造后的 index.html，页面与脚本正常（无 JS 报错）。
-
-## 常见报错对照
-
-| 现象 | 原因 / 处理 |
+| 构件 | 需要填的参数 |
 | --- | --- |
-| Actions 里 `xcodegen: command not found` | 用 workflow 自带的 `brew install xcodegen` 步骤，别删 |
-| `error: Building for iOS, but the linked framework ...` | 说明多引了模拟器架构，确认 `-sdk iphoneos -arch arm64` 没被改 |
-| Artifacts 里没有 IPA | 看 "Ad-hoc sign and package IPA" 这步日志，多半是 `build/Release-iphoneos/LedgerBook.app` 路径没生成（`-target` 笔误） |
-| TrollStore 装完闪退 | iOS 版本低于 14.0，或装的是 x86 包；本项目固定 arm64 |
-| 打开一片空白 | `www` 没被当成文件夹引用打进包，检查 project.yml 里 `type: folder` |
-| 弹窗不显示 | WKUIDelegate 三个回调缺失，本项目已实现 |
-| 底部按钮被小白条挡住 | 安全区 CSS 被覆盖了，恢复 `calc(62px + env(safe-area-inset-bottom))` |
+| 框架柱 | 截面 b×h、层高、节点梁高、纵筋根数/直径、箍筋直径与加密/非加密间距、是否底层柱 |
+| 框架梁 | 梁宽梁高、净跨、支座宽、上下通长筋、腰筋、箍筋间距 |
+| 现浇板 | 板厚、双向净跨、支座宽、XY 向底筋直径与间距、可选双层双向面筋 |
+| 剪力墙 | 墙厚墙长墙高、水平筋、竖向筋、拉筋、排数 |
 
-## 本地预览（不装机也能看界面）
+全局参数在「设置」里统一维护：混凝土强度等级、抗震等级、钢筋牌号、连接方式（机械/绑扎）、搭接百分率、柱梁板墙各自的保护层、定尺长度、laE 手动覆盖。
 
-直接用浏览器打开 `LedgerApp/www/index.html`，功能与手机上一致，只是数据存到浏览器 localStorage、备份按钮会提示"当前环境不支持文件备份"。
-## v2.0 新增（2026-12-10）
+**计算**
 
-- 生成工资条图片：月份详情页 →「生成工资条图片」，是 750×2 的高清 PNG，走系统分享面板，可存相册/发微信。
-- 生成借条：每笔借支右侧「生成借条」，金额自动转大写，含借款人、事由、承诺条款与签字位。
-- 垫资报销台账：新增「垫资」标签页，逐笔记录垫付的费用（日期/类形/事由/票据照片），未报销合计常驻顶部。
-- 一键报销单：勾选若干笔 →「生成报销单」，输出 A4 比例的报销单图片，含序号、日期、类别、事由、金额、合计、大写、签字区，直接发微信给报销人。
-- 拍照存票据：记一笔垫资时可拍照或从相册选图，图片压缩到 900px 后存本机，不上传。
-- 设置页新增姓名/单位，用于单据落款。
+- `laE = ceil(lab × ζaE)`，`llE = ceil(laE × ζl)`，`lab` 默认按 16G101-1 表 4.2.1 取，可在设置里覆盖
+- 单位重 `0.00617 d² kg/m`
+- 柱：纵筋 = 层高 + 搭接；箍筋分加密区（max(Hn/6, 截面长边, 500)，底层柱 Hn/3，上下各一段）+ 节点梁高 + 非加密段，单根长 = 2×((b−2c)+(h−2c)) + 2×11.9d
+- 梁：通长筋 = 净跨 + 2×锚固（支座够长取直锚 laE，不够取弯锚 0.4laE+15d）；腰筋伸入支座 15d；箍筋加密区一级 2h、其余 1.5h
+- 板：底筋 = 净跨 + 2×max(5d, 支座半宽) + HPB300 弯钩 6.25d；面筋两端锚 laE
+- 墙：水平筋端部锚 laE，竖向筋加搭接，拉筋 = (t−2c) + 2×11.9d
 
-> 说明：出图用的是 HTML Canvas 手绘（不引第三方库，离线可用），原生侧新增 `shareImage` 桥，只负责把 PNG 写入临时目录并弹分享面板。
+每条构件都出「钢筋 / 直径 / 根数 / 单根长 / 总长 / 重量」，可逐条复核。
+
+**输出**
+
+- 汇总：按直径、按构件类型、按部位三个维度，带占比
+- 导出 CSV（自动补 BOM，Excel/WPS 打开中文不乱码）
+- 生成算量单长图（3 倍分辨率 PNG），直接发微信
+
+## 构建
+
+仓库带 GitHub Actions 工作流，手动触发即出 IPA：
+
+```
+POST /repos/Asd3201/rebar-ios/actions/workflows/448528892/dispatches
+{"ref":"main","inputs":{"runner":"macos-15"}}
+```
+
+流程：XcodeGen 生成工程 → `xcodebuild` 编 arm64 Release → `codesign --sign -` 临时签名 → 打包 Payload → 上传 artifact `Takeoff-ipa`。
+
+runner 必须指定 `macos-15`：`macos-latest` 常排队十几分钟不动，`macos-14` 会直接报 configuration not supported。
+
+## 说明
+
+锚固表 `lab` 是默认值，与规范原文可能存在出入；算之前请在「设置」里核对一眼，不一致就用手动覆盖填一个数。本工具用于备料和工程量核对，构件尺寸与配筋始终以施工图为准，下料长度需按现场接头位置和弯曲调整值二次复核。
