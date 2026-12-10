@@ -542,7 +542,7 @@ function renderList(){
 
   var html='';
   html+='<div class="hd"><h1>工程算量</h1></div>';
-  html+='<div class="hero"><div class="lbl">钢筋总重</div>';
+  html+='<div class="hero"><div class="lbl">'+(S.cfg.project?(esc(S.cfg.project)+' · '):'')+'钢筋总重</div>';
   html+='<div class="num">'+fmt(tw/1000,3)+'<small>t</small></div>';
   html+='<div class="meta"><span>'+fmt(tw,1)+' kg</span><span>'+cnt+' 个构件</span><span>总长 '+fmt(lenAll,1)+' m</span></div></div>';
 
@@ -835,6 +835,7 @@ function renderSet(){
       S.cfg[el.getAttribute('data-c')]=el.value;
       save();
       renderSet();
+      return;
     }
     if(el.id==='c-project'){S.cfg.project=el.value;save();}
   });
